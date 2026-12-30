@@ -13,7 +13,7 @@
 </tr></table>
 
 > [!NOTE]
-> Onefold lives at **[onefoldpad.fun](https://onefoldpad.fun)**. The program is on Solana. You can look at live tokens and check ideas today. Launching is not open to everybody yet.
+> Onefold lives at **[onefoldpad.fun](https://onefoldpad.fun)**. The program is on Solana and launching is open. The token of the launchpad is $ONEFOLD, [`5GStATMtqqLpyHTQXYoMAD84hwXnnkD9HdsFvvkVpump`](https://pump.fun/coin/5GStATMtqqLpyHTQXYoMAD84hwXnnkD9HdsFvvkVpump).
 
 ## Fold 1 · One idea, one token
 
