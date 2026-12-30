@@ -4,5 +4,6 @@
   "github": "https://github.com/OnefoldPad/onefold",
   "x": "https://x.com/OnefoldPad",
   "buy": "https://pump.fun/coin/5GStATMtqqLpyHTQXYoMAD84hwXnnkD9HdsFvvkVpump",
-  "token": "5GStATMtqqLpyHTQXYoMAD84hwXnnkD9HdsFvvkVpump"
+  "token": "5GStATMtqqLpyHTQXYoMAD84hwXnnkD9HdsFvvkVpump",
+  "tests": ["EAiTLuSPDNGEXfRndT7kwjJf3Y3AY2Bu6x52ojKhmzJc", "9jzJpTHxx6QUPp3SGtv3bwgWpU81gq4jfzHjPG97HUmX"]
 }

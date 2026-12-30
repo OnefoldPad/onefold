@@ -1,5 +1,6 @@
 // What the pages show about tokens: lists, one token, chart, trades, holders, people.
 import type { Address } from "@solana/kit";
+import site from "../config/site.json" with { type: "json" };
 import { WSOL, at } from "../lib/addresses.ts";
 import { DAY, RULES } from "../lib/rules.ts";
 import type { Card, Checks } from "./check.ts";
@@ -13,6 +14,8 @@ import { tight } from "./words.ts";
 import { Wrong } from "./check.ts";
 
 const QUIET = RULES.quiet.days * DAY;
+/** Tokens we launched ourselves to test the program. Their pages work, the lists leave them out. */
+const OURS = `mint not in (${site.tests.map((m) => `'${m}'`).join(", ")})`;
 /** Tokens on the first page of a list, so that it ends about where the column beside it ends, and in every step after it. */
 const FIRST = 10, STEP = 30;
 export type Point = [at: number, open: number, high: number, low: number, close: number, volume: number];
@@ -70,9 +73,9 @@ export class Market {
 
   list(q: { show?: string; sort?: string; find?: string; from?: number }) {
     const find = (q.find ?? "").trim().slice(0, 60), from = Math.max(0, Math.min(10_000, Number(q.from) || 0)), size = from ? STEP : FIRST;
-    const where = ["live = 1"], values: (string | number)[] = [];
+    const where = ["live = 1", OURS], values: (string | number)[] = [];
     if (find) {
-      if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(find)) where.push("mint = ?"), values.push(find);
+      if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(find)) where.splice(1, 1, "mint = ?"), values.push(find);
       else {
         const like = `%${find.replace(/^\$/, "").replace(/[%_\\]/g, "\\$&")}%`;
         where.push("(name like ? escape '\\' or ticker like ? escape '\\' or mint in (select mint from past where name like ? escape '\\' or ticker like ? escape '\\'))");
@@ -92,14 +95,14 @@ export class Market {
   /** The live ones among the tokens of a wallet. */
   cards = (mints: string[]) => mints.map((m) => this.shelf.row(m)).filter((t): t is TokenRow => Boolean(t?.live)).map((t) => ({ ...this.brief(t), decimals: t.decimals, program: t.program }));
   counts = () => ({
-    ...this.store.one<{ all: number; here: number; elsewhere: number }>("select count(*) as \"all\", coalesce(sum(here), 0) as here, coalesce(sum(here = 0), 0) as elsewhere from token where live = 1")!,
-    curve: this.store.one<{ n: number }>("select count(*) as n from home where place = 'curve'")!.n, quiet: this.store.one<{ n: number }>("select count(*) as n from home where last_seen < ?", now() - QUIET)!.n,
+    ...this.store.one<{ all: number; here: number; elsewhere: number }>("select count(*) as \"all\", coalesce(sum(here), 0) as here, coalesce(sum(here = 0), 0) as elsewhere from token where live = 1 and " + OURS)!,
+    curve: this.store.one<{ n: number }>(`select count(*) as n from home where place = 'curve' and ${OURS}`)!.n, quiet: this.store.one<{ n: number }>(`select count(*) as n from home where last_seen < ? and ${OURS}`, now() - QUIET)!.n,
     age: now() - (this.store.one<{ at: number }>("select coalesce(max(seen_at), 0) as at from token where live = 1")!.at || now()),
   });
 
   /** Tokens without an active lead, and votes that are open. */
   quiet() {
-    const rows = this.store.all<HomeRow>("select * from home where last_seen < ? or mint in (select mint from application where stage in ('voting', 'waiting')) order by last_seen limit 100", now() - QUIET);
+    const rows = this.store.all<HomeRow>(`select * from home where ${OURS} and (last_seen < ? or mint in (select mint from application where stage in ('voting', 'waiting'))) order by last_seen limit 100`, now() - QUIET);
     return rows.map((h) => ({ token: this.brief(this.shelf.row(h.mint)!), lead: h.lead, lastSeen: h.last_seen, applications: this.applications(h.mint) })).filter((r) => r.token.quiet || r.token.vote);
   }
   applications = (mint: string) => {
@@ -254,7 +257,7 @@ export class Market {
   ranking(limit = 20) {
     return this.store.all<{ wallet: string; earned: string; tokens: number; traders: number }>(
       `select wallet, cast(sum(cast(pool_due as integer) + cast(link_due as integer) + cast(taken as integer)) as text) as earned, count(*) as tokens,
-       (select count(distinct who) from trade t where t.partner = p.wallet) as traders from partner p group by wallet having sum(cast(fees as integer)) > 0 order by sum(cast(fees as integer)) desc limit ?`, limit);
+       (select count(distinct who) from trade t where t.partner = p.wallet) as traders from partner p where ${OURS} group by wallet having sum(cast(fees as integer)) > 0 order by sum(cast(fees as integer)) desc limit ?`, limit);
   }
 
   group(address: string) {

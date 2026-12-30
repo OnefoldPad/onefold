@@ -223,3 +223,5 @@ html[data-theme="dark"] .say{background:#fff;color:#0b1e4a}
 @media (max-width:700px){.ex-list>*{grid-template-columns:minmax(0,1fr) 44px 74px;column-gap:10px}.ex-list .spark svg{width:44px}}
 html[data-theme="dark"] .verdict.no .btn-navy{background:#0b1e4a;color:#fff}
 @media (max-width:700px){.tr-list>*{grid-template-columns:36px auto minmax(0,1fr) auto;column-gap:10px}.tr-list>*>:nth-child(3){text-align:right;white-space:nowrap}}
+button.u{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:right;cursor:pointer;overflow-wrap:anywhere}
+button.u:hover{text-decoration:underline;text-underline-offset:3px}
