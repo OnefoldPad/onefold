@@ -18,9 +18,11 @@ const FIRST = 10, STEP = 30;
 export type Point = [at: number, open: number, high: number, low: number, close: number, volume: number];
 const RANGES = {
   "1H": { unit: "minute", step: 1, count: 60, seconds: 60 }, "1D": { unit: "minute", step: 15, count: 96, seconds: 900 },
-  "1W": { unit: "hour", step: 1, count: 168, seconds: 3600 }, ALL: { unit: "day", step: 1, count: 365, seconds: 86_400 },
+  "1W": { unit: "hour", step: 1, count: 168, seconds: 3600 }, ALL: { unit: "day", step: 1, count: 1000, seconds: 86_400 },
 } as const;
 export type Range = keyof typeof RANGES;
+/** "All" of a token from yesterday needs finer steps than all of a token that is a year old. */
+const whole = (age: number) => (age < 1.5 * DAY ? { unit: "minute", step: 15, count: 200 } : age < 12 * DAY ? { unit: "hour", step: 1, count: 320 } : age < 60 * DAY ? { unit: "hour", step: 4, count: 400 } : RANGES.ALL) as { unit: "minute" | "hour" | "day"; step: number; count: number };
 type AppRow = {
   address: string; mint: Address; number: number; applicant: string; opened_at: number; vote_ends: number; hand_over_at: number; outside: string; yes: string; no: string; voters: number; stage: string; plan: string;
 };
@@ -159,6 +161,11 @@ export class Market {
     if (!value) throw new Wrong("There is no chart for this token yet.", 404);
     return value;
   }
+  /** Two sources know old prices. When the first has nothing or does not answer, the second is asked. */
+  private async candles(t: TokenRow, r: { unit: "minute" | "hour" | "day"; step: number; count: number }): Promise<Point[]> {
+    const first = await sources.jupiterCandles(t.mint, r.unit, r.step, r.count).catch(() => []);
+    return first.length > 1 ? first : sources.geckoCandles(await this.deepest(t), t.mint, r.unit, r.step, r.count);
+  }
   async chart(mint: string, range: Range): Promise<{ points: Point[]; unit: "SOL" | "USD"; at: number; from: string }> {
     const r = RANGES[range] ?? RANGES["1D"], t = await this.ensure(mint);
     if (t.here) {
@@ -176,8 +183,8 @@ export class Market {
       return { points, unit: "SOL", at: now(), from: "Onefold" };
     }
     try {
-      const { value, at: when } = await this.charts.get(`${mint}${range}`, async () => sources.geckoCandles(await this.deepest(t), mint, r.unit, r.step, r.count), range === "1H" ? 60 : 180);
-      return { points: value, unit: "USD", at: Math.floor(when / 1000), from: "GeckoTerminal" };
+      const { value, at: when } = await this.charts.get(`${mint}${range}`, () => this.candles(t, range === "ALL" ? whole(now() - t.born_at) : r), range === "1H" ? 60 : 180);
+      return { points: value, unit: "USD", at: Math.floor(when / 1000), from: "public sources" };
     } catch (e) {
       // for one day there are the prices that the index has seen itself
       const own = range === "1D" && t.spark ? (JSON.parse(t.spark) as [number, number][]) : [];

@@ -216,9 +216,20 @@ export function theme() {
     setTimeout(() => root.classList.remove("theming"), 850);
   });
 }
+/** The menu for screens where the links do not fit beside the logo. */
+export function menu() {
+  const list = $("#menu"), button = $(".burger");
+  if (!list || !button) return;
+  const show = (open: boolean) => { list.hidden = !open; button.setAttribute("aria-expanded", String(open)); };
+  button.addEventListener("click", () => show(Boolean(list.hidden)));
+  document.addEventListener("click", (e) => { const t = e.target as Element; if (!list.hidden && !button.contains(t) && (!list.contains(t) || t.closest("a,button"))) show(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !list.hidden) show(false), button.focus(); });
+  addEventListener("pageshow", () => show(false)); // back from another page
+}
 /** `draw` runs now and again whenever the wallet changes. */
 export function start(draw?: () => unknown) {
   theme();
+  menu();
   fly(document.querySelector(".phead .bg"), document.querySelector(".phead"), ".ptitle>*", { most: 13, big: 50, gap: 26_000, low: 84 });
   fly(document.querySelector(".nf .bg"), document.querySelector(".nf"), ".mid>*", { most: 40, big: 80, gap: 26_000 });
   on("click", "[data-shut]", shut);

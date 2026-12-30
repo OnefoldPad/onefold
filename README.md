@@ -209,7 +209,7 @@ It is a program of its own because it holds a key, and the website holds none th
 
 ## Fold 7 · Try to tear it
 
-108 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
+110 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
 
 | Somebody tries to | What happens | Test |
 |:--|:--|:--|

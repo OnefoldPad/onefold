@@ -16,10 +16,11 @@ if('IntersectionObserver' in window&&!reduce){
 var fold=$('fold'),stage=$('stage'),hL0=$('hL0'),hL1=$('hL1'),hR0=$('hR0'),hR1=$('hR1'),pgC=$('pgC'),
     fa=fold.querySelector('.fold-head .a'),fb=fold.querySelector('.fold-head .b'),box=fold.querySelector('.stage-box'),
     fl=$('flankL'),fr=$('flankR'),cap=$('capN'),lastN=-1;
+/* past the middle a page shows its back */
+function turn(h,a){h.style.transform='perspective(1800px) rotateY('+a+'deg)';h.classList.toggle('turned',Math.abs(a)>90)}
 function drawFold(p){
   var l0=seg(p,.08,.26),r0=seg(p,.22,.40),l1=seg(p,.40,.58),r1=seg(p,.54,.72),grow=seg(p,.78,.94);
-  hL0.style.transform='rotateY('+(180*l0)+'deg)';hR0.style.transform='rotateY('+(-180*r0)+'deg)';
-  hL1.style.transform='rotateY('+(180*l1)+'deg)';hR1.style.transform='rotateY('+(-180*r1)+'deg)';
+  turn(hL0,180*l0);turn(hR0,-180*r0);turn(hL1,180*l1);turn(hR1,-180*r1);
   hL1.style.opacity=1-seg(p,.585,.64);hR1.style.opacity=1-seg(p,.725,.78);
   var half=Math.max(280*((1-l0)+(1-l1)),280*((1-r0)+(1-r1))),vw=innerWidth,wide=vw>700;
   var need=264+2*half,bh=box.clientHeight-16;
@@ -27,7 +28,9 @@ function drawFold(p){
   var endNeed=wide?1016:264;
   var s=Math.min((vw-36)/Math.max(need,264+(endNeed-264)*grow),bh/410,.9+(end-.9)*grow);
   if(!wide)s=Math.max(s,.36);
-  stage.style.transform='scale('+s+')';
+  // on a phone the middle of what is still there stays in the middle of the screen
+  if(!wide){var L=280*((1-l0)+(1-l1)),R=280*((1-r0)+(1-r1));s=Math.min(1.3,Math.max(.36,Math.min((vw-36)/(264+L+R),bh/(410+50*(1-grow)),.9+(end-.9)*grow)))}
+  stage.style.transform=(wide?'':'translateX('+((L-R)/2*s)+'px) ')+'scale('+s+')';
   fl.style.opacity=fr.style.opacity=grow;
   fl.style.transform='translateX('+(-50*(1-grow))+'px)';fr.style.transform='translateX('+(50*(1-grow))+'px)';
   fa.style.opacity=1-seg(p,.66,.74);fb.style.opacity=seg(p,.74,.84);

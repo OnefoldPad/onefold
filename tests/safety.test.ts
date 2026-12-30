@@ -252,4 +252,38 @@ test("cut: each public source alone, the answer names who did not answer", async
     SETTINGS.sources = false;
   }
 });
+test("source.chart: when one source of old prices is busy or empty, the other draws the chart", async () => {
+  const sources = await import("../engine/sources.ts"), real = globalThis.fetch, mint = "So11111111111111111111111111111111111111112", asked: string[] = [];
+  let first: () => Response = () => new Response("", { status: 429 });
+  const chart = (s.engine.market as unknown as { candles(t: object, r: object): Promise<number[][]>; pools: { get(k: string, f: () => Promise<string>): Promise<unknown> } });
+  await chart.pools.get(mint, async () => "pool");
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const u = String(url);
+    asked.push(new URL(u).host);
+    if (u.includes("datapi.jup.ag")) return first();
+    return Response.json({ data: { attributes: { ohlcv_list: [[120, 2, 3, 1, 2, 9], [60, 1, 2, 1, 2, 9]] } } });
+  }) as typeof fetch;
+  try {
+    const r = { unit: "day", step: 1, count: 10 };
+    assert.deepEqual((await chart.candles({ mint }, r)).map((p) => p[0]), [60, 120]);
+    Object.assign(sources.jupiterCharts, { rest: 0, fails: 0 });
+    first = () => Response.json({ candles: [] });
+    assert.equal((await chart.candles({ mint }, r)).length, 2);
+    asked.length = 0;
+    first = () => Response.json({ candles: [1, 2, 3].map((n) => ({ time: n * 60, open: 1, high: 2, low: 1, close: 2, volume: 5 })) });
+    assert.equal((await chart.candles({ mint }, r)).length, 3);
+    assert.deepEqual(asked, ["datapi.jup.ag"], "the second one is left alone when the first answers");
+  } finally {
+    globalThis.fetch = real;
+    for (const x of sources.SOURCES) Object.assign(x, { rest: 0, fails: 0 });
+  }
+});
+test("chart.gather: neighbours become one candle and lose neither the highest nor the lowest price", async () => {
+  const { gather } = await import("../web/src/plot.ts");
+  const all = Array.from({ length: 365 }, (_, i) => [i * 86_400, i + 1, i + 3, i, i + 2, 1] as [number, number, number, number, number, number]);
+  const few = gather(all, 46);
+  assert.ok(few.length <= 46 && few.length > 30, String(few.length));
+  assert.deepEqual([few[0]![1], few.at(-1)![4], Math.min(...few.map((p) => p[3])), Math.max(...few.map((p) => p[2])), few.reduce((n, p) => n + p[5], 0)], [1, 366, 0, 367, 365]);
+  for (let i = 1; i < few.length; i++) assert.ok(few[i]![0] > few[i - 1]![0]);
+});
 void addressBytes;

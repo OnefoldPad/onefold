@@ -99,17 +99,20 @@ html[data-theme="dark"] .btn-navy{background:var(--tang);color:#0b1e4a}
 .fold-head .b{opacity:0}
 .fold-head .lead{max-width:640px;margin:18px auto 0}
 .stage-box{flex:1;width:100%;position:relative;min-height:0}
-.stage{position:absolute;left:50%;top:50%;margin:-205px 0 0 -692px;width:1384px;height:410px;perspective:2200px;transform-style:preserve-3d;flex:none}
-.hinge{position:absolute;top:0;width:264px;height:410px;transform-style:preserve-3d}
+.stage{position:absolute;left:50%;top:50%;margin:-205px 0 0 -692px;width:1384px;height:410px;flex:none}
+/* Every hinge is flat and turns by itself, and the script says which side shows. Browsers disagree about nested 3D: Safari showed the
+   backs from the start and let the folded page slide behind the first one. */
+.hinge{position:absolute;top:0;width:264px;height:410px;z-index:2}
+.hinge.turned>.pg>.front,.hinge:not(.turned)>.pg>.back{visibility:hidden}
 .hinge.l1{left:280px;transform-origin:272px 50%}
 .hinge.l0{left:-280px;transform-origin:272px 50%}
 .hinge.r1{left:840px;transform-origin:-8px 50%}
 .hinge.r0{left:280px;transform-origin:-8px 50%}
-.pg{position:absolute;inset:0;transform-style:preserve-3d}
-.pg.c{inset:auto;left:560px;top:0;width:264px;height:410px}
-.face{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.pg{position:absolute;inset:0}
+.pg.c{inset:auto;left:560px;top:0;width:264px;height:410px;z-index:1}
+.face{position:absolute;inset:0;border-radius:22px}
 .front{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-s);padding:20px;display:flex;flex-direction:column;gap:15px}
-.back{transform:rotateY(180deg) translateZ(1px);background:linear-gradient(100deg,#e85f08,#ff8a2c 38%,#f4690b 62%,#ff9a45);box-shadow:var(--shadow-s)}
+.back{background:linear-gradient(100deg,#e85f08,#ff8a2c 38%,#f4690b 62%,#ff9a45);box-shadow:var(--shadow-s)}
 .back::after{content:"";position:absolute;inset:0;border-radius:22px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 4px),repeating-linear-gradient(0deg,rgba(120,40,0,.07) 0 1px,transparent 1px 4px)}
 .pg-top{display:flex;gap:10px;align-items:center}
 .pg-top b{display:block;font-family:var(--display);font-weight:700;font-size:18px;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
@@ -528,5 +531,4 @@ html[data-theme="dark"] .phone{background:#01091f;box-shadow:0 0 0 1px #2a4590,0
 }
 
 /* the homepage keeps its first screen clean: on the phone the pages are linked from its buttons and the footer */
-.mnav{display:none}
 @media (max-width:700px){.linkbar{height:auto;min-height:56px;padding:8px 8px 8px 16px}.linkbar span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.35}}

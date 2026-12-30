@@ -10,14 +10,7 @@ button:disabled{cursor:default;opacity:.5;transform:none!important}
 /* header */
 .wallet{border:0;white-space:nowrap;flex:none}
 .wallet:hover{background:rgba(255,255,255,.42)}html[data-theme="dark"] .wallet:hover{background:rgba(255,255,255,.18)}
-.mnav{padding:0 44px 4px;align-items:center;overflow:visible}
-.mnav .icon-btn{background:rgba(255,255,255,.3);width:38px;height:38px;border-radius:12px;flex:none}
-html[data-theme="dark"] .mnav .icon-btn{background:rgba(255,255,255,.1)}
-.mnav .wallet{height:38px;margin:0;padding:0 13px}
-.mnav .wallet span{display:inline}
-.mnav>div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-width:0;padding-right:18px;margin-right:-44px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
-.mnav>div::-webkit-scrollbar{display:none}
-@media (max-width:1180px){.nav{display:none}.mnav{display:flex}.top .wallet,.top .bell{display:none}}
+@media (max-width:1180px){.nav,.top .wallet,.top .bell{display:none}}
 
 /* names are shown whole */
 .tok b{white-space:normal;overflow-wrap:anywhere}
@@ -84,12 +77,13 @@ button.copy{width:100%;text-align:left}
 
 /* token */
 .chartbox{position:relative;height:300px;touch-action:pan-y}
-.chartbox .chart{height:300px}
-.chartbox .tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:7px 11px;font-size:14px;font-weight:700;white-space:nowrap;transform:translateX(-50%);opacity:0;transition:opacity .15s;z-index:2}
+.chartbox .chart{height:300px;width:calc(100% - var(--axis,0px))}.times{padding-right:var(--axis,0px)}
+.picks{display:flex;gap:8px;flex-wrap:wrap}.looks svg{width:20px;height:20px;display:block}.looks button{padding:0 11px}
+.chartbox .tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:7px 11px;font-size:14px;font-weight:700;white-space:pre;line-height:1.45;z-index:2;transform:translateX(-50%);opacity:0;transition:opacity .15s;z-index:2}
 .chartbox.on .tip{opacity:1}
 .chartbox .cross{position:absolute;top:0;bottom:0;width:1.5px;background:var(--ink);opacity:0;pointer-events:none}
 .chartbox.on .cross{opacity:.35}
-.chartbox .axis{position:absolute;right:0;font-size:14px;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 5px var(--card),0 0 7px var(--card);transform:translateY(-104%);font-variant-numeric:tabular-nums}
+.chartbox .axis{position:absolute;right:0;font-size:14px;color:var(--ink);transform:translateY(-50%);font-variant-numeric:tabular-nums}
 .chartbox .none{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:6px;color:var(--muted);background:var(--card-2);border-radius:18px;padding:20px}
 .chartbox .none b{font-family:var(--display);font-size:20px;color:var(--ink)}
 .times{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:6px}
@@ -183,12 +177,11 @@ html[data-theme="dark"] .say{background:#fff;color:#0b1e4a}
   .top-right .gh,.top-right .xx{display:grid}
   .icon-btn{width:35px}
   .buy{padding:0 11px;margin-left:4px}
-  .mnav{padding:0 18px 2px}.mnav>div{margin-right:-18px}
   .ex>.gap,.tk-low{grid-template-columns:minmax(0,1fr)}
   .ex-list>*{grid-template-columns:minmax(0,1fr) 60px 70px}.ex-list .c3,.ex-list .c4,.ex-list .c6{display:none}
   .ex-bar .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px;max-width:calc(100% + 36px)}
   .ex-bar .chips::-webkit-scrollbar{display:none}
-  .chartbox,.chartbox .chart{height:230px}
+  .chartbox,.chartbox .chart{height:230px}.tk .card.big>.ch .picks{width:100%;justify-content:space-between}
   .tr-list>*{grid-template-columns:36px minmax(0,1fr) auto 84px}
   .pf-list>*{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 66px}
   .act-list>*{grid-template-columns:84px minmax(0,1fr)}
@@ -197,7 +190,7 @@ html[data-theme="dark"] .say{background:#fff;color:#0b1e4a}
   .pick ul{max-height:260px}
   .quick button{height:42px}
 }
-@media (max-width:370px){.brand{font-size:19px}.icon-btn{width:31px}.buy{padding:0 8px;font-size:14px}}
+@media (max-width:370px){.seg button{padding:0 9px}.looks button{padding:0 8px}.brand{font-size:19px}.icon-btn{width:31px}.buy{padding:0 8px;font-size:14px}}
 
 /* both columns of a token page end at the same line */
 .tk.even{align-items:stretch}

@@ -18,7 +18,8 @@ export const jupiter = new Source("Jupiter", SETTINGS.jupiterKey ? 220 : 2_050);
 export const jupiterOld = new Source("Jupiter (old address)", 1_100);
 export const dexscreener = new Source("DexScreener", 260);
 export const gecko = new Source("GeckoTerminal", 2_100);
-export const SOURCES = [jupiter, jupiterOld, dexscreener, gecko];
+export const jupiterCharts = new Source("Jupiter charts", 260);
+export const SOURCES = [jupiter, jupiterOld, dexscreener, gecko, jupiterCharts];
 
 const text = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/[\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu, "").trim().slice(0, most) : "");
 const number = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -109,6 +110,12 @@ type GeckoList<T> = { data?: { attributes: T; relationships?: { base_token?: { d
 export async function geckoPool(mint: string): Promise<string | null> {
   const r = await gecko.json<{ data?: { attributes: { address: string } }[] }>(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${mint}/pools`, { urgent: true });
   return r.data?.[0]?.attributes.address ?? null;
+}
+const SPANS = { minute: "MINUTE", hour: "HOUR", day: "DAY" } as const;
+export async function jupiterCandles(mint: string, unit: "minute" | "hour" | "day", step: number, count: number): Promise<Candle[]> {
+  const r = await jupiterCharts.json<{ candles?: Record<"time" | "open" | "high" | "low" | "close" | "volume", number>[] }>(
+    `https://datapi.jup.ag/v2/charts/${mint}?interval=${step}_${SPANS[unit]}&to=${Date.now()}&candles=${count}&type=price&quote=usd`, { urgent: true, timeout: 6_000 });
+  return (r.candles ?? []).map((c) => [c.time, c.open, c.high, c.low, c.close, c.volume] as Candle).filter((c) => c.every(Number.isFinite) && c[3] > 0);
 }
 export async function geckoCandles(pool: string, mint: string, unit: "minute" | "hour" | "day", step: number, count: number): Promise<Candle[]> {
   const r = await gecko.json<{ data?: { attributes: { ohlcv_list: Candle[] } } }>(

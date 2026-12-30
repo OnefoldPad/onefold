@@ -21,7 +21,7 @@ const hashed = (name: string, data: string | Uint8Array) => {
   return `/${file}`;
 };
 const small = async (file: string) => (await build({ entryPoints: [web + file], write: false, bundle: true, minify: true, external: ["*.woff2", "*.jpg", "*.webp"], ...(file.endsWith(".ts") ? { format: "iife" as const } : {}), target: "es2022" })).outputFiles[0]!.text;
-const styles = { page: hashed("page.css", (await small("styles/page.css")) + (await small("styles/app.css"))), home: hashed("home.css", await small("styles/home.css")) };
+const styles = { page: hashed("page.css", (await small("styles/page.css")) + (await small("styles/app.css")) + (await small("styles/menu.css"))), home: hashed("home.css", (await small("styles/home.css")) + (await small("styles/menu.css"))) };
 const theme = hashed("theme.js", await small("src/theme.ts"));
 
 const scripts = await build({
@@ -34,6 +34,7 @@ const parts = Object.fromEntries(Object.entries(scripts.metafile.outputs).filter
 const ICON = {
   arrow: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>`,
   down: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg>`,
+  menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>`,
   bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2.5h-15L6 16zM10 21h4"/></svg>`,
   github: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8a10.2 10.2 0 0 0-3.2 19.9c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.6 1.1 1.6 1.1.9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.3-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.5-1.3.1-2.7 0 0 .9-.3 2.8 1a9.7 9.7 0 0 1 5.1 0c2-1.3 2.8-1 2.8-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.8-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10.2 10.2 0 0 0 12 1.8z"/></svg>`,
   x: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.7 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L1.7 3h6.4l4.4 5.9L17.7 3zm-1.1 16.2h1.7L7.2 4.7H5.4l11.2 14.5z"/></svg>`,
@@ -41,7 +42,7 @@ const ICON = {
   moon: `<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.3 14.2A8.5 8.5 0 0 1 9.8 3.7a8.5 8.5 0 1 0 10.5 10.5z"/></svg>`,
 };
 // While a link does not exist yet its icon leads to a sensible page of our own.
-const LINK = { github: site.github || "/docs#code", x: site.x || "/", buy: site.buy || "/explore" };
+const LINK = { github: site.github || "/docs#code", x: site.x || "/", buy: site.buy || "/onefold" };
 const outside = (url: string) => (url.startsWith("http") ? ` target="_blank" rel="noopener noreferrer"` : "");
 const NAV = [["explore", "Explore"], ["launch", "Launch"], ["partner", "Partners"], ["lead", "Take the lead"], ["docs", "Docs"]] as const;
 const LOGO = `<img src="/logo.png" alt="" width="217" height="192">`;
@@ -49,25 +50,28 @@ const nav = (page: string) => NAV.map(([p, t]) => `<a href="/${p}"${p === page ?
 const header = (page: string) => {
   const app = page !== "index" ? `<button class="wallet" data-connect data-connect-button><span>Connect wallet</span></button><a class="icon-btn bell" href="/alerts" aria-label="Alerts">${ICON.bell}</a>` : "";
   return `<header class="top"><div class="top-left"><a class="brand" href="/" aria-label="Onefold home">${LOGO}</a><nav class="nav" aria-label="Main">${nav(page)}</nav></div>
-<div class="top-right">${app}<a class="icon-btn gh" href="${LINK.github}"${outside(LINK.github)} aria-label="GitHub">${ICON.github}</a><a class="icon-btn xx" href="${LINK.x}"${outside(LINK.x)} aria-label="X">${ICON.x}</a><button class="icon-btn theme" id="theme" aria-label="Change theme">${ICON.sun}${ICON.moon}</button><a class="buy" href="${LINK.buy}"${outside(LINK.buy)}>Buy $ONEFOLD</a></div></header>
-<nav class="mnav" aria-label="Main, phone">${app}<div>${nav(page)}</div></nav>`;
+<div class="top-right">${app}<a class="icon-btn gh" href="${LINK.github}"${outside(LINK.github)} aria-label="GitHub">${ICON.github}</a><a class="icon-btn xx" href="${LINK.x}"${outside(LINK.x)} aria-label="X">${ICON.x}</a><button class="icon-btn theme" id="theme" aria-label="Change theme">${ICON.sun}${ICON.moon}</button><a class="buy" href="${LINK.buy}"${outside(LINK.buy)}>Buy $ONEFOLD</a><button class="icon-btn burger" aria-label="Menu" aria-expanded="false" aria-controls="menu">${ICON.menu}</button></div></header>`;
 };
+/** The same menu on every page, for screens where the links do not fit beside the logo. */
+const MENU = [...NAV.slice(0, 4), ["copies", "Bring a copy home"], ["how-it-works", "How it works"], ["onefold", "$ONEFOLD"], ["docs", "Docs"], ["alerts", "Alerts"]] as const;
+const menu = (page: string) => `<nav class="menu" id="menu" aria-label="Menu" hidden><div>${MENU.map(([p, t]) => `<a href="/${p}"${p === page ? ` class="on" aria-current="page"` : ""}>${t}</a>`).join("")}</div>${page === "index" ? `<a class="btn btn-navy" href="/wallet">Connect wallet</a>` : `<button class="btn btn-navy" data-connect data-connect-button><span>Connect wallet</span></button>`}</nav>`;
 const heaven = `<img class="sky light" src="/hero-sky-light.jpg" alt=""><img class="sky dark" src="/hero-sky-dark.jpg" alt=""><canvas aria-hidden="true"></canvas>`;
 const footer = `<footer class="foot"><div class="wrap"><a class="brand" href="/">${LOGO}Onefold</a>
-<nav aria-label="Footer"><a class="u" href="/how-it-works">How it works</a><a class="u" href="/explore">Explore</a><a class="u" href="/copies">Bring a copy home</a><a class="u" href="/docs">Docs</a><a class="u" href="/roadmap">Roadmap</a>${site.token ? `<a class="u" href="/onefold">$ONEFOLD</a>` : ""}<a class="u" href="/terms">Terms and own risk</a><a class="u" href="${LINK.github}"${outside(LINK.github)}>GitHub</a><a class="u" href="${LINK.x}"${outside(LINK.x)}>X</a></nav>
+<nav aria-label="Footer"><a class="u" href="/how-it-works">How it works</a><a class="u" href="/explore">Explore</a><a class="u" href="/copies">Bring a copy home</a><a class="u" href="/docs">Docs</a><a class="u" href="/roadmap">Roadmap</a><a class="u" href="/onefold">$ONEFOLD</a><a class="u" href="/terms">Terms and own risk</a><a class="u" href="${LINK.github}"${outside(LINK.github)}>GitHub</a><a class="u" href="${LINK.x}"${outside(LINK.x)}>X</a></nav>
 <span>${new URL(ADDRESS).host}</span><div class="risk"><span>Tokens can lose all their value. You trade at your own risk.</span><span>Open source. Built on Solana.</span></div></div></footer>`;
 
-type Meta = { title: string; text: string; h1?: string; p?: string; side?: string; frame?: "home" | "bare"; needs?: "token" };
+type Meta = { title: string; text: string; h1?: string; p?: string; side?: string; frame?: "home" | "bare" };
 const swap = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => {
   const v = { ...ICON, ...LINK, address: ADDRESS, host: new URL(ADDRESS).host, token: site.token }[k];
   if (v === undefined) throw new Error(`unknown word {{${k}}}`);
   return v;
 });
+/** Parts of a page for the time before and after $ONEFOLD has an address. */
+const timely = (s: string) => s.replace(/\[\[(before|after)\]\]([\s\S]*?)\[\[end\]\]/g, (_, when: string, text: string) => ((when === "after") === Boolean(site.token) ? text : ""));
 for (const file of readdirSync(`${web}pages`)) {
-  const name = file.replace(".html", ""), all = read(`pages/${file}`), head = /^<!--(\{.*?\})-->\n/s.exec(all);
+  const name = file.replace(".html", ""), all = timely(read(`pages/${file}`)), head = /^<!--(\{.*?\})-->\n/s.exec(all);
   if (!head) throw new Error(`${file} has no description at its top`);
   const m = JSON.parse(head[1]!) as Meta, body = swap(all.slice(head[0].length)), js = script[name] ?? script.plain!, home = m.frame === "home";
-  if (m.needs && !site[m.needs]) continue; // a page about something that does not exist yet
   const title = name === "index" ? m.title : `${m.title} | Onefold`;
   writeFileSync(out + file, `<!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -90,6 +94,7 @@ ${header(name)}
 <div class="wrap ptitle" id="title"><div><h1>${m.h1}</h1><p>${m.p}</p></div>${swap(m.side ?? "")}</div></div>
 <main class="body"><div class="wrap" id="page">${body}</div></main>`}
 ${footer}
+${menu(name)}
 </body>
 </html>
 `);

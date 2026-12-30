@@ -5,7 +5,7 @@ import * as act from "../actions.ts";
 import { api, get } from "../api.ts";
 import { accounts, amountIn, solOf } from "../chain.ts";
 import { sized, $, ARROW, ago, big, coins, day, figure, fill, html, left, now, on, picture, percent, short, sol, state, tokenLink, typed, way, whole, type Markup } from "../dom.ts";
-import { hover, money, plot, type Unit } from "../plot.ts";
+import { hover, type Look, money, plot, type Unit } from "../plot.ts";
 import { act as signing, every, linkBar, partnerFor, site, start, windowed, wrong } from "../ui.ts";
 import { choice, failed, page } from "../views.ts";
 import { me } from "../wallet.ts";
@@ -15,6 +15,11 @@ type Trades = Awaited<ReturnType<Market["trades"]>>;
 type Holders = Awaited<ReturnType<Market["holders"]>>;
 const mint = location.pathname.split("/")[2] ?? "";
 let t: Token | null = null, trades: Trades | null = null, holders: Holders | null = null, points: Point[] | null = null, unit: Unit = "SOL", chartWhy = "", tapeWhy = "", dollar = 0;
+let look: Look = "line";
+try { if (localStorage.getItem("onefold-chart") === "candles") look = "candles"; } catch { /* a private window */ }
+const LOOKS = [["line", html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Line"><path d="M3 17l5-6 4 3 8-9"/></svg>`], ["candles", html`<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="Candles"><path d="M7 3v18M17 3v18" fill="none"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="7" rx="1"/></svg>`]] as const;
+/** What was read for each span, so that going back to one shows it at once. */
+const read = new Map<string, { points: Point[]; unit: Unit }>();
 let range = "1D", buy = true, text = "", slippage = 100, estimate: { gets: bigint; least: bigint; fee: bigint } | null = null, why = "", asking = false;
 let mine: { sol: bigint; coins: bigint } | null = null, partner = false, seen = new Set<string>();
 
@@ -38,8 +43,8 @@ ${t!.copies ? html`<span>${t!.copies} ${t!.copies === 1 ? "copy" : "copies"} fou
 function chartCard(): Markup {
   const p = points?.length ? points.at(-1)![4] : price(), h = t!.home;
   const full = h && h.place === "curve" && BigInt(h.threshold) > 0n ? Number((BigInt(h.reserve) * 1000n) / BigInt(h.threshold)) / 10 : null;
-  return html`<div class="card big"><div class="ch"><div><div class="price num">${unit === "USD" ? `$${figure(p)}` : html`${figure(p)} <small>SOL</small>`}</div><p><span class="num ${way(t!.change)}">${percent(t!.change)} today</span>${unit === "SOL" && dollar ? html` &nbsp;<span class="num">$${figure(p * dollar)}</span>` : ""}</p></div>${choice("range", [["1H", "1H"], ["1D", "1D"], ["1W", "1W"], ["ALL", "All"]], range)}</div>
-${points && points.length > 1 ? html`<div class="chartbox">${plot(points, unit)}</div>` : html`<div class="chartbox"><div class="none">${points || chartWhy ? html`<b>${points?.length === 1 ? "One trade so far" : t!.trades ? "No line for this span" : "No trades yet"}</b><span>${chartWhy || (t!.trades ? "Choose a longer span, or wait for the next trades." : "The first buy draws the first point of the chart.")}</span>` : html`<i class="sk" style="width:240px"></i><i class="sk" style="width:180px"></i>`}</div></div>`}
+  return html`<div class="card big"><div class="ch"><div><div class="price num">${unit === "USD" ? `$${figure(p)}` : html`${figure(p)} <small>SOL</small>`}</div><p><span class="num ${way(t!.change)}">${percent(t!.change)} today</span>${unit === "SOL" && dollar ? html` &nbsp;<span class="num">$${figure(p * dollar)}</span>` : ""}</p></div><div class="picks">${choice("look", LOOKS, look, "seg navy looks")}${choice("range", [["1H", "1H"], ["1D", "1D"], ["1W", "1W"], ["ALL", "All"]], range)}</div></div>
+${points && points.length > 1 ? html`<div class="chartbox">${plot(points, unit, look)}</div>` : html`<div class="chartbox"><div class="none">${points || chartWhy ? html`<b>${points?.length === 1 ? "One trade so far" : t!.trades ? "No chart for this span" : "No trades yet"}</b><span>${chartWhy || (t!.trades ? "Choose a longer span, or wait for the next trades." : "The first buy draws the first point of the chart.")}</span>` : html`<i class="sk" style="width:240px"></i><i class="sk" style="width:180px"></i>`}</div></div>`}
 <div class="stats4" style="margin-top:18px"><div class="stat"><small>Holders</small><b class="num">${holders?.count == null && t!.holders === null ? "not known" : big(holders?.count ?? t!.holders ?? 0)}</b></div><div class="stat"><small>Trades today</small><b class="num">${big(t!.trades)}</b></div><div class="stat"><small>${h ? "In the pool" : "In its pools"}</small><b class="num">${h ? html`${figure(Number(h.reserve) / 1e9)}<em>SOL</em>` : `$${big(t!.liquidity)}`}</b></div><div class="stat"><small>${h ? "Partners" : "Value"}</small><b class="num">${h ? whole(t!.partnerCount) : `$${big(t!.worth)}`}</b></div></div>
 ${full === null ? "" : html`<div class="curve"><div class="ch"><b>On the curve</b><span class="num"><b>${full.toFixed(1)}%</b> <span class="muted">of the way to the full pool</span></span></div><div class="bar"><i style="width:${full}%"></i></div></div>`}</div>`;
 }
@@ -124,7 +129,7 @@ function draw() {
   sized(input);
   if (active) input?.focus();
   const box = $(".chartbox");
-  if (box && points && points.length > 1) hover(box, points, unit);
+  if (box && points && points.length > 1) hover(box, points, unit, look);
   if (trades) seen = new Set(trades.map((r) => r.signature));
   state("live");
   drawing = false;
@@ -140,16 +145,23 @@ async function load() {
     if (!t) page(failed("This token cannot be shown.", e)), fill("#title", html`<div><h1>Token</h1><p>One live token on Solana.</p></div>`);
   }
 }
+let tries = 0, later = 0;
 async function loadChart() {
+  clearTimeout(later);
   const mineRange = range;
   try {
     const r = await get<{ points: Point[]; unit: Unit }>(`token/${mint}/chart?range=${range}`);
     if (mineRange !== range) return;
     points = r.points;
     unit = r.unit;
+    read.set(mineRange, r);
     chartWhy = "";
+    tries = 0;
   } catch (e) {
-    if (!points) chartWhy = wrong(e);
+    if (mineRange !== range) return;
+    // a source that is busy now answers a little later: keep asking, and say so only when it takes long
+    if (!points && ++tries > 4) chartWhy = wrong(e);
+    if (!points) later = window.setTimeout(() => void loadChart(), Math.min(10_000, 1_500 * tries));
   }
   draw();
 }
@@ -199,7 +211,12 @@ on("click", "[data-quick]", (e) => {
   void ask();
 });
 const plain = (v: bigint, d: number) => `${v / 10n ** BigInt(d)}.${(v % 10n ** BigInt(d)).toString().padStart(d, "0")}`.replace(/\.?0+$/, "");
-on("click", "[data-range]", (e) => ((range = e.dataset.range!), (points = null), (chartWhy = ""), draw(), void loadChart()));
+on("click", "[data-range]", (e) => ((range = e.dataset.range!), (points = read.get(range)?.points ?? null), (unit = read.get(range)?.unit ?? unit), (chartWhy = ""), (tries = 0), draw(), void loadChart()));
+on("click", "[data-look]", (e) => {
+  look = e.dataset.look as Look;
+  try { localStorage.setItem("onefold-chart", look); } catch { /* a private window */ }
+  draw();
+});
 const after = () => {
   text = "";
   estimate = null;

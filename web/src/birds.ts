@@ -219,7 +219,7 @@ export function fly(sky: HTMLElement | null, zone: HTMLElement | null, keep: str
     const at = canvas.getBoundingClientRect(), z = zone.getBoundingClientRect(), scale = clamp(z.width / 1440, 0.52, 1.12);
     // the words themselves, not the wide boxes they stand in
     const words = document.createRange(), boxes = [...zone.querySelectorAll(keep)].map((e) => (words.selectNodeContents(e), words.getBoundingClientRect())).filter((r) => r.width && r.height);
-    const heads = [...document.querySelectorAll(".top,.mnav")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.bottom > at.top && r.bottom < at.top + z.height * 0.6).map((r) => r.bottom - at.top);
+    const heads = [...document.querySelectorAll(".top")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.bottom > at.top && r.bottom < at.top + z.height * 0.6).map((r) => r.bottom - at.top);
     return {
       w: z.width, h: z.bottom - at.top, top: Math.max(8, ...heads), low: look.low ?? 6, most: Math.min(look.most, cut), big: look.big * scale, gap: look.gap * (scale < 0.8 ? 0.62 : 1),
       keep: boxes.map((r) => ({ l: r.left - at.left, t: r.top - at.top, r: r.right - at.left, b: r.bottom - at.top })),

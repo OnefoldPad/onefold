@@ -360,13 +360,7 @@ pre.code .c{color:#7f95c9}pre.code .k{color:#ffa05c}pre.code .s{color:#9fd0ff}
 }
 @media (max-width:860px){
   .nav{display:none}
-  .mnav{display:flex!important}
 }
-.mnav{display:none;position:relative;z-index:5;gap:8px;overflow-x:auto;padding:0 18px 4px;scrollbar-width:none}
-.mnav::-webkit-scrollbar{display:none}
-.mnav a{flex:none;height:36px;display:grid;place-items:center;padding:0 13px;border-radius:11px;background:rgba(255,255,255,.3);font-weight:700;font-size:15px}
-html[data-theme="dark"] .mnav a{background:rgba(255,255,255,.1)}
-.mnav a.on{background:#0b1e4a;color:#fff}
 @media (max-width:700px){
 .versus{grid-template-columns:1fr}
   body{font-size:16px}

@@ -167,11 +167,18 @@ test("meta.content-address: what was checked cannot be exchanged, metadata is on
   for (const uri of ["https://evil.example/m/" + id, `${where.address}/m/none`, "javascript:1"]) assert.deepEqual(s.engine.home.words(uri).about, "");
 });
 
-test("one address: www leads to it, and the page of $ONEFOLD is not there before the token is", async () => {
+test("one address: www leads to it, and before the token is out its page says so", async () => {
   const ask = (path: string, host: string) => new Promise<{ status: number; to?: string }>((done, fail) => request({ host: "127.0.0.1", port: s.port, path, headers: { host } }, (r) => (r.resume(), done({ status: r.statusCode!, to: r.headers.location }))).on("error", fail).end());
   const { host } = new URL(where.address);
   assert.deepEqual(await ask("/t/abc?p=1", `www.${host}`), { status: 301, to: `${where.address}/t/abc?p=1` });
   assert.equal(new URL((await ask("//evil.example/x", `www.${host}`)).to!).host, host, "and to nowhere else");
   assert.equal((await ask("/", host)).status, 200);
-  if (!where.token) { assert.equal((await ask("/onefold", host)).status, 404); assert.equal((await get<{ coin: unknown }>("state")).coin, null); }
+  const own = await (await fetch(`http://127.0.0.1:${s.port}/onefold`)).text();
+  assert.ok(!/\{\{|\[\[/.test(own));
+  if (!where.token) { assert.ok(own.includes("Not out yet") && !own.includes("solscan.io/token")); assert.equal((await get<{ coin: unknown }>("state")).coin, null); }
+  for (const page of ["/", "/explore", "/partner"]) {
+    const text = await (await fetch(`http://127.0.0.1:${s.port}${page}`)).text();
+    assert.ok(text.includes(`class="buy" href="${where.buy || "/onefold"}"`), `${page}: Buy is about the token`);
+    assert.ok(text.includes('id="menu"') && text.includes('aria-controls="menu"'), `${page}: the menu`);
+  }
 });
