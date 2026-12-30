@@ -1,0 +1,16 @@
+{
+  "name": "onefoldpad",
+  "version": "0.1.0",
+  "description": "Ask Onefold whether a token idea is already live on Solana, from a terminal, your own code or an AI agent.",
+  "keywords": ["solana", "token", "launchpad", "onefold", "mcp"],
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://onefoldpad.fun",
+  "repository": { "type": "git", "url": "git+https://github.com/OnefoldPad/onefold.git", "directory": "packages/onefoldpad" },
+  "bin": { "onefoldpad": "dist/cli.js" },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "LICENSE", "README.md"],
+  "engines": { "node": ">=20" }
+}

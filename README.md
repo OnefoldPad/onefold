@@ -13,7 +13,7 @@
 </tr></table>
 
 > [!NOTE]
-> Onefold lives at **[onefoldpad.fun](https://onefoldpad.fun)**. The program is built and tested, and it is not on mainnet yet. Run Onefold today and you see live tokens and can check ideas. Launching opens when the program is on the network.
+> Onefold lives at **[onefoldpad.fun](https://onefoldpad.fun)**. The program is on Solana. You can look at live tokens and check ideas today. Launching is not open to everybody yet.
 
 ## Fold 1 · One idea, one token
 
@@ -66,6 +66,12 @@ You say in your own words what your idea is. A second and stricter comparison re
 
 </details>
 
+**From anywhere.** The same check runs in a terminal, in your own code and as a tool for an AI agent. [How to use it](packages/onefoldpad/README.md).
+
+```sh
+npx onefoldpad check "Paper Boat" BOAT
+```
+
 ## Fold 3 · The launch
 
 ![A launch is one transaction with one signature: check result, launch and first buy](docs/img/signature.svg)
@@ -115,6 +121,7 @@ Once the curve is full, trading moves to a full Meteora pool by itself. What the
 | [`engine`](engine) | index of live tokens, the check, market data, alerts, web server | TypeScript on Node, SQLite |
 | [`keeper`](keeper) | brings in the launchpad's own earnings, buys and burns $ONEFOLD | TypeScript on Node |
 | [`lib`](lib) | the language of the program: addresses, instructions, prices, signatures | TypeScript |
+| [`packages/onefoldpad`](packages/onefoldpad) | the check for a terminal, your code or an AI agent, on npm | TypeScript, no other package |
 | [`web`](web) | the website, installable on a phone | HTML, CSS, TypeScript, no framework |
 | [`config`](config) | every number of the rules, and where the program lives | JSON |
 
@@ -210,7 +217,7 @@ It is a program of its own because it holds a key, and the website holds none th
 
 ## Fold 7 · Try to tear it
 
-113 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
+122 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
 
 | Somebody tries to | What happens | Test |
 |:--|:--|:--|
