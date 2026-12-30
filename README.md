@@ -197,10 +197,10 @@ Everything the engine knows is one SQLite file in `/data`.
 
 &nbsp;
 
-What the launchpad itself earns goes to one address. The [keeper](keeper) looks after it: it brings the earnings in, buys $ONEFOLD with a part of them, burns what it bought and sends the rest to a wallet of the owner. It also burns what a curve did not sell.
+What the launchpad itself earns goes to one address. The [keeper](keeper) looks after it: it brings the earnings in, buys $ONEFOLD with them and burns what it bought, by itself, every hour. It also burns what a curve did not sell.
 
 ```sh
-docker run -e RPC_URL=... -e EARNINGS_KEY=... -e HOME_WALLET=... -e BURN_BPS=... onefold node keeper/main.ts
+docker run -e RPC_URL=... -e EARNINGS_KEY=... onefold node keeper/main.ts
 ```
 
 It is a program of its own because it holds a key, and the website holds none that can move money. The key reaches Onefold's own earnings and nothing else. The keeper remembers nothing: each round starts from what the chain says, so a crash cannot lose or double anything. It tries every transaction out first and signs a swap only when it would do exactly what was promised.
@@ -209,7 +209,7 @@ It is a program of its own because it holds a key, and the website holds none th
 
 ## Fold 7 · Try to tear it
 
-110 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
+111 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
 
 | Somebody tries to | What happens | Test |
 |:--|:--|:--|

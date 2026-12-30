@@ -13,11 +13,13 @@ import { round, type Keeper } from "./round.ts";
 const stop = (why: string): never => (console.error(why), process.exit(1));
 const need = (name: string) => process.env[name] || stop(`${name} is missing`);
 const secret = need("EARNINGS_KEY").trim(), key = await createKeyPairSignerFromBytes(new Uint8Array(secret.startsWith("[") ? JSON.parse(secret) : getBase58Encoder().encode(secret))).catch(() => stop("EARNINGS_KEY cannot be read"));
-const home = need("HOME_WALLET"), burnBps = Number(need("BURN_BPS")), minutes = Number(process.env.EVERY_MINUTES ?? 60);
-if (!isAddress(home) || home === key.address) stop("HOME_WALLET has to be another wallet's address");
+// both are left out when everything buys $ONEFOLD
+const home = process.env.HOME_WALLET, burnBps = Number(home ? need("BURN_BPS") : process.env.BURN_BPS || 10_000), minutes = Number(process.env.EVERY_MINUTES ?? 60);
+if (home && (!isAddress(home) || home === key.address)) stop("HOME_WALLET has to be another wallet's address");
 if (!Number.isInteger(burnBps) || burnBps < 1 || burnBps > 10_000) stop("BURN_BPS has to be between 1 and 10000");
+if (!home && burnBps !== 10_000) stop("BURN_BPS is less than everything, so HOME_WALLET is missing");
 if (!NETWORK.curve) stop("Onefold is not on this network yet");
-const k: Keeper = { key, home: home as Address, coin: site.token as Address | "", burnBps, way: swapRoute, say: (l) => console.log(new Date().toISOString().slice(0, 16), l) };
+const k: Keeper = { key, home: home as Address | undefined, coin: site.token as Address | "", burnBps, way: swapRoute, say: (l) => console.log(new Date().toISOString().slice(0, 16), l) };
 
 let leaving = false, wake = () => {};
 for (const s of ["SIGINT", "SIGTERM"] as const) process.on(s, () => ((leaving = true), wake()));

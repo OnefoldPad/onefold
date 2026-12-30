@@ -1,5 +1,5 @@
-// What Onefold itself earned: brings it in, buys $ONEFOLD with a part of it, burns that, and sends the rest to the owner's own
-// wallet. It remembers nothing. Every round starts from what the chain says, so a crash at any point can lose or double nothing.
+// What Onefold itself earned: brings it in, buys $ONEFOLD with it and burns what it bought. Whoever runs their
+// own copy can send a part to a wallet instead. It remembers nothing. Every round starts from what the chain says, so a crash at any point can lose or double nothing.
 import {
   getBase64EncodedWireTransaction, getSignatureFromTransaction, partiallySignTransaction, type Address, type Instruction, type KeyPairSigner,
 } from "@solana/kit";
@@ -14,12 +14,12 @@ import { compile, computeLimit, computePrice, openAccount, sendSol, unwrap, wrap
 export type Way = { list: Instruction[]; gets: bigint; least: bigint; tables: Tables };
 export type Keeper = {
   key: KeyPairSigner;
-  /** Where everything goes that is not burned. */
-  home: Address;
+  /** Where the part goes that buys nothing. Without it, everything buys $ONEFOLD. */
+  home?: Address;
   /** $ONEFOLD. Empty until it exists; until then the earnings wait. */
   coin: Address | "";
-  /** Hundredths of a percent of the earnings that buy $ONEFOLD. */
-  burnBps: number;
+  /** Hundredths of a percent of the earnings that buy $ONEFOLD, when there is a `home` for the others. */
+  burnBps?: number;
   /** Asks for a way to swap wrapped SOL into the coin. */
   way: (coin: Address, lamports: bigint, who: Address) => Promise<Way>;
   say?: (line: string) => void;
@@ -154,13 +154,13 @@ export async function burn(k: Keeper): Promise<bigint> {
   return amount;
 }
 
-/** Splits what is here: a part buys $ONEFOLD, the rest goes home. Both happen in one transaction or not at all. */
+/** Buys $ONEFOLD with what is here. With a `home`, its part goes there in the same transaction or not at all. */
 export async function split(k: Keeper): Promise<{ bought: bigint; home: bigint } | null> {
   if (!k.coin) return null;
-  const me = k.key.address, [own, mint, house] = await node.accounts([me, k.coin, k.home]), free = (own?.lamports ?? 0n) - KEEP;
+  const me = k.key.address, home = k.home ?? me, bps = BigInt(k.home ? k.burnBps ?? 10_000 : 10_000), [own, mint, house] = await node.accounts([me, k.coin, home]), free = (own?.lamports ?? 0n) - KEEP;
   if (free < WORTH.split) return null;
   if (mint?.owner !== TOKEN_PROGRAM && mint?.owner !== TOKEN_2022) throw new Stop("$ONEFOLD: there is no token at this address");
-  let spend = (free * BigInt(k.burnBps)) / 10_000n;
+  let spend = (free * bps) / 10_000n;
   const little = spend / 20n, small = await k.way(k.coin, little, me);
   let way = await k.way(k.coin, spend, me);
   // a price that moves too much means the amount is too large for the pool: take a smaller step and leave the rest for the next round
@@ -169,18 +169,18 @@ export async function split(k: Keeper): Promise<{ bought: bigint; home: bigint }
     if ((spend /= 2n) <= little) throw new Stop("$ONEFOLD: the pool is too small to buy from right now");
     way = await k.way(k.coin, spend, me);
   }
-  const away = (spend * (10_000n - BigInt(k.burnBps))) / BigInt(k.burnBps);
+  const away = (spend * (10_000n - bps)) / bps;
   for (const i of way.list) {
     if (!KNOWN.has(i.programAddress)) throw new Stop(`the swap wants to use a program that is not known: ${i.programAddress}`);
     if (i.accounts?.some((a) => a.role >= 2 && a.address !== me)) throw new Stop("the swap wants a signature of somebody else");
   }
   const account = await wallet(me, k.coin, mint.owner), wrapped = await wallet(me, WSOL), [had, hadWrapped] = await node.accounts([account, wrapped]);
-  const list = [...(await wrap(me, spend)), await openAccount(me, me, k.coin, mint.owner), ...way.list.filter((i) => i.programAddress !== COMPUTE), sendSol(me, k.home, away)];
+  const list = [...(await wrap(me, spend)), await openAccount(me, me, k.coin, mint.owner), ...way.list.filter((i) => i.programAddress !== COMPUTE), ...(away ? [sendSol(me, home, away)] : [])];
   const least = own!.lamports - spend - away - 6_000_000n; // network fees and the rent of a new token account
-  const s = await send(k, "buy", list, 900_000, way.tables, [me, account, k.home, wrapped], ([a, b, c, d]) =>
-    a!.lamports >= least && b!.amount - amountIn(had) >= way.least && c!.lamports - (house?.lamports ?? 0n) === away && d!.amount >= amountIn(hadWrapped));
+  const s = await send(k, "buy", list, 900_000, way.tables, [me, account, home, wrapped], ([a, b, c, d]) =>
+    a!.lamports >= least && b!.amount - amountIn(had) >= way.least && (!away || c!.lamports - (house?.lamports ?? 0n) === away) && d!.amount >= amountIn(hadWrapped));
   if (!s) throw new Stop("the swap would not do what it promised, so nothing was signed");
-  k.say?.(`bought $ONEFOLD for ${sol(spend)}, the rest went home, ${s}`);
+  k.say?.(`bought $ONEFOLD for ${sol(spend)}${away ? `, ${sol(away)} went home` : ""}, ${s}`);
   return { bought: spend, home: away };
 }
 

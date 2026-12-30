@@ -1,4 +1,4 @@
-// The keeper against the real programs: what Onefold earned comes in, a part buys the coin and is burned, the rest goes home.
+// The keeper against the real programs: what Onefold earned comes in, buys the coin and is burned; with a home, a part goes there.
 // A token of the same chain stands in for $ONEFOLD, and its curve for the swap service.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
@@ -72,6 +72,19 @@ test("a part buys the coin and is burned, the rest goes home, exactly", async ()
   const left = await w.chain.lamports(w.treasury.address); assert.ok(left > round.KEEP / 2n && left <= round.KEEP, `${left}`);
   assert.equal(lines.length, 2, lines.join("\n"));
   const again = await supply(coin.mint); await round.round(keeper()); assert.equal(await supply(coin.mint), again, "a second round finds nothing");
+});
+
+test("without a home everything buys the coin and is burned, and nothing leaves for another wallet", async () => {
+  await drained(); await w.chain.fund(w.treasury.address, (4n * SOL) / 10n); lines = [];
+  const free = (await w.chain.lamports(w.treasury.address)) - round.KEEP, was = await w.chain.lamports(home.address), all = await supply(coin.mint);
+  const all100 = keeper({ home: undefined, burnBps: undefined }), r = (await round.split(all100))!;
+  assert.deepEqual([r.bought, r.home], [free, 0n]); await round.round(all100);
+  assert.equal(await w.chain.lamports(home.address), was); assert.ok((await supply(coin.mint)) < all); assert.equal(await w.held(w.treasury.address, coin.mint), 0n);
+  assert.ok((await w.chain.lamports(w.treasury.address)) <= round.KEEP); assert.ok(!lines.some((l) => l.includes("home")), lines.join("\n"));
+  // more than the pool can take at a fair price is bought hour by hour, until all of it is burned
+  await w.chain.fund(w.treasury.address, 2n * SOL); let rounds = 0;
+  while ((await w.chain.lamports(w.treasury.address)) - round.KEEP >= round.WORTH.split && rounds < 12) { const b4 = await supply(coin.mint); await round.round(all100); assert.ok((await supply(coin.mint)) < b4); rounds++; }
+  assert.ok(rounds > 1 && rounds < 12, `${rounds} rounds`); assert.equal(await w.chain.lamports(home.address), was);
 });
 
 test("an interrupted round is finished by the next one, and nothing is split twice", async () => {
