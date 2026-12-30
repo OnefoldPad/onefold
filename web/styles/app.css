@@ -94,7 +94,7 @@ button.copy{width:100%;text-align:left}
 .tk-low>*{min-width:0;display:flex;flex-direction:column}
 .tk-low .card>.note:last-child{margin-top:auto;padding-top:14px}
 .tk-low>:last-child:nth-child(odd){grid-column:1/-1}
-.ho-list>*{grid-template-columns:24px minmax(0,1.2fr) minmax(0,1fr) 64px}
+.ho-list>*{grid-template-columns:24px minmax(0,1.2fr) minmax(0,1fr) auto}.ho-list>*>:last-child{white-space:nowrap}
 .tr-list>*{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 92px}
 .steps5{display:flex;gap:4px;margin-top:12px}
 .curve{margin-top:16px}

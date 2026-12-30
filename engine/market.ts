@@ -173,7 +173,7 @@ export class Market {
       // one row per step, straight from our own trades
       const step = range === "ALL" ? Math.max(3600, Math.ceil((now() - t.born_at) / 200 / 3600) * 3600) : r.seconds;
       const rows = this.store.all<{ slot: number; price: number; sol: number }>(
-        "select at / ? as slot, cast(sol as real) / cast(tokens as real) / 1000.0 as price, cast(sol as real) / 1e9 as sol from trade where mint = ? and at >= ? and cast(tokens as integer) >= 1000 order by at, trade.slot, signature, n", step, mint, start);
+        "select at / cast(? as integer) as slot, cast(sol as real) / cast(tokens as real) / 1000.0 as price, cast(sol as real) / 1e9 as sol from trade where mint = ? and at >= ? and cast(tokens as integer) >= 1000 order by at, trade.slot, signature, n", step, mint, start);
       const points: Point[] = [];
       for (const x of rows) {
         const last = points.at(-1), time = x.slot * step;

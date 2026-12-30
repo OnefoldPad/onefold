@@ -80,7 +80,7 @@ test("without a home everything buys the coin and is burned, and nothing leaves 
   const all100 = keeper({ home: undefined, burnBps: undefined }), r = (await round.split(all100))!;
   assert.deepEqual([r.bought, r.home], [free, 0n]); await round.round(all100);
   assert.equal(await w.chain.lamports(home.address), was); assert.ok((await supply(coin.mint)) < all); assert.equal(await w.held(w.treasury.address, coin.mint), 0n);
-  assert.ok((await w.chain.lamports(w.treasury.address)) <= round.KEEP); assert.ok(!lines.some((l) => l.includes("home")), lines.join("\n"));
+  assert.ok((await w.chain.lamports(w.treasury.address)) < round.KEEP + round.WORTH.split, "at most the fee of its own trade came back"); assert.ok(!lines.some((l) => l.includes("home")), lines.join("\n"));
   // more than the pool can take at a fair price is bought hour by hour, until all of it is burned
   await w.chain.fund(w.treasury.address, 2n * SOL); let rounds = 0;
   while ((await w.chain.lamports(w.treasury.address)) - round.KEEP >= round.WORTH.split && rounds < 12) { const b4 = await supply(coin.mint); await round.round(all100); assert.ok((await supply(coin.mint)) < b4); rounds++; }

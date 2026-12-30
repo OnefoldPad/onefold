@@ -27,7 +27,7 @@ export function plot(all: Point[], unit: Unit, look: Look): Markup {
   const W = 800, H = 300, from = points[0]![0], span = points.at(-1)![0] - from || 1, long = span > 2 * 86_400;
   const low = Math.min(...points.map((p) => p[sticks ? 3 : 4])), high = Math.max(...points.map((p) => p[sticks ? 2 : 4])), flat = high === low;
   const y = (p: number) => (flat ? H / 2 : 24 + (1 - (p - low) / (high - low)) * (H - 48)), x = (at: number) => ((at - from) / span) * W;
-  const marks = flat ? [low] : [high, (high + low) / 2, low], names = marks.map((m) => money(m, unit)), side = `--axis:${Math.max(...names.map((n) => n.length)) * 8 + 8}px`;
+  const marks = flat ? [low] : [high, (high + low) / 2, low], names = marks.map((m) => (unit === "USD" ? money(m, unit) : figure(m))), side = `--axis:${Math.max(...names.map((n) => n.length)) * 8 + 8}px`;
   const slot = W / points.length, middle = points[Math.floor(points.length / 2)]![0];
   const d = sticks ? "" : points.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[4]).toFixed(1)}`).join(" ");
   const candle = (p: Point, i: number) => {

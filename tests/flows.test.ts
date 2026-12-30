@@ -39,6 +39,13 @@ test("partner.whole-way: join, share a link, somebody else trades, claim; the pa
   assert.deepEqual(partners.map((x) => [x.wallet, x.earned]), [[partner.address, mine.poolDue]]);
 });
 
+test("chart.steps: trades of one minute are one candle", async () => {
+  for (const [range, step] of [["1H", 60], ["1D", 900], ["1W", 3600]] as const) {
+    const { points } = await get<{ points: number[][] }>(`token/${boat}/chart?range=${range}`);
+    assert.ok(points.length && points.every((p) => p[0]! % step === 0), JSON.stringify(points)); assert.equal(new Set(points.map((p) => p[0])).size, points.length);
+  }
+});
+
 test("lead.whole-way: the lead claims, goes quiet, somebody applies, holders vote, the role moves, everybody takes their tokens back", async () => {
   await s.press(lead, await actions.claimLead(lead.address, await s.page(boat)));
   await assert.rejects(actions.applyToLead(other.address, await s.page(boat), "I will bring the boat to the sea").then((p) => s.press(other, p)), /quiet|active/i);
