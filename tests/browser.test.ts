@@ -36,14 +36,31 @@ else {
     p.on("dialog", (d) => (wrong.push(`dialog ${d.message()}`), void d.dismiss()));
     p.on("console", (m) => m.type() === "error" && wrong.push(m.text()));
     p.on("pageerror", (e) => wrong.push(e.message));
-    for (const path of ["/explore", `/t/${mint}`, `/t/${mint}?p=${partner.address}`, `/partner?t=${mint}`, `/lead?t=${mint}`, "/copies", `/launch?name=${encodeURIComponent(EVIL)}`, `/explore?find=${encodeURIComponent(EVIL)}`]) {
+    for (const path of ["/", "/explore", `/t/${mint}`, `/t/${mint}?p=${partner.address}`, `/partner?t=${mint}`, `/lead?t=${mint}`, "/copies", `/launch?name=${encodeURIComponent(EVIL)}`, `/explore?find=${encodeURIComponent(EVIL)}`]) {
       await p.goto(url + path, { waitUntil: "networkidle" });
       assert.equal(await p.evaluate(() => (window as unknown as { bang?: boolean }).bang ?? false), false, path);
       assert.equal(await p.locator("img[src='x'], #x, main script").count(), 0, `${path} made an element out of a name`);
-      if (/^\/(explore$|t\/)/.test(path)) assert.ok((await p.locator("body").innerText()).includes(EVIL), `${path} shows the name as it is`);
+      if (/^\/($|explore$|t\/)/.test(path)) assert.ok((await p.locator("body").innerText()).includes(EVIL), `${path} shows the name as it is`);
     }
     assert.deepEqual(wrong, []);
     await c.close();
+  });
+
+  test("browser.homepage-board: the homepage lists the tokens from here and the top ones on Solana, and leads to their pages", async () => {
+    const far = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+    s.stranger({ mint: far, name: "Lamplight", ticker: "LAMP", holders: 4200, liquidity: 2_000_000, verified: true });
+    s.stranger({ mint: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", name: "One Hour Wonder", ticker: "HOUR", holders: 9000, trades: 9000 });
+    const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+    await p.goto(url, { waitUntil: "networkidle" });
+    assert.equal(await p.locator(`#bNew a[href="/t/${mint}"]`).count(), 1);
+    assert.ok((await p.locator(`#bTop a[href="/t/${far}"]`).innerText()).includes("4,200 holders"));
+    assert.ok(!(await p.locator("#bTop").innerText()).includes("One Hour Wonder"), "only well known tokens are among the top ones");
+    assert.equal(await p.locator("#live .b-sk").count(), 0);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the page is wider than a phone");
+    await p.route("**/api/tokens*", (r) => r.abort());
+    await p.reload({ waitUntil: "networkidle" });
+    assert.equal(await p.locator("#live").isVisible(), false, "without an answer there are no empty boxes");
+    await p.close();
   });
 
   test("browser.forged-links: broken addresses and strange partners end on a page with words, not in an error", async () => {

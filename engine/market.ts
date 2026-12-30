@@ -85,7 +85,8 @@ export class Market {
     // money itself is not an idea: SOL and stable coins are found by a search, but do not fill the list
     else where.push(`mint <> '${WSOL}' and ' ' || tags || ' ' not like '% stable %'`);
     const old = now() - QUIET;
-    const show = { here: "here = 1", elsewhere: "here = 0", curve: "mint in (select mint from home where place = 'curve')", quiet: `mint in (select mint from home where last_seen < ${old})` }[q.show ?? ""];
+    // well known and easy to trade, so that a token of one hour never stands among the top ones
+    const show = { top: "verified = 1 and liquidity >= 1000000", here: "here = 1", elsewhere: "here = 0", curve: "mint in (select mint from home where place = 'curve')", quiet: `mint in (select mint from home where last_seen < ${old})` }[q.show ?? ""];
     if (show) where.push(show);
     const order = { new: "born_at desc", holders: "holders desc", worth: "worth desc" }[q.sort ?? ""] ?? "trades desc";
     const exact = find ? "lower(ticker) = lower(?) desc, lower(name) = lower(?) desc, " : "";
