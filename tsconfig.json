@@ -4,5 +4,5 @@
     "strict": true, "noEmit": true, "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true,
     "resolveJsonModule": true, "skipLibCheck": true, "types": ["node"]
   },
-  "include": ["lib", "engine", "web/src", "tests", "scripts"]
+  "include": ["lib", "engine", "keeper", "web/src", "tests", "scripts"]
 }

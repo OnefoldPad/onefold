@@ -51,7 +51,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: rules of the program, files: admin group launch lead partner }
+          - { part: rules of the program, files: admin group keeper launch lead partner }
           - { part: engine and safety, files: engine safety flows words }
           - { part: pictures and meaning, files: pairs }
           - { part: browser and a busy hour, files: browser busy }

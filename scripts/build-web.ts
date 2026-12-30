@@ -54,12 +54,12 @@ const header = (page: string) => {
 };
 const heaven = `<img class="sky light" src="/hero-sky-light.jpg" alt=""><img class="sky dark" src="/hero-sky-dark.jpg" alt=""><canvas aria-hidden="true"></canvas>`;
 const footer = `<footer class="foot"><div class="wrap"><a class="brand" href="/">${LOGO}Onefold</a>
-<nav aria-label="Footer"><a class="u" href="/how-it-works">How it works</a><a class="u" href="/explore">Explore</a><a class="u" href="/copies">Bring a copy home</a><a class="u" href="/docs">Docs</a><a class="u" href="/roadmap">Roadmap</a><a class="u" href="/terms">Terms and own risk</a><a class="u" href="${LINK.github}"${outside(LINK.github)}>GitHub</a><a class="u" href="${LINK.x}"${outside(LINK.x)}>X</a></nav>
+<nav aria-label="Footer"><a class="u" href="/how-it-works">How it works</a><a class="u" href="/explore">Explore</a><a class="u" href="/copies">Bring a copy home</a><a class="u" href="/docs">Docs</a><a class="u" href="/roadmap">Roadmap</a>${site.token ? `<a class="u" href="/onefold">$ONEFOLD</a>` : ""}<a class="u" href="/terms">Terms and own risk</a><a class="u" href="${LINK.github}"${outside(LINK.github)}>GitHub</a><a class="u" href="${LINK.x}"${outside(LINK.x)}>X</a></nav>
 <span>${new URL(ADDRESS).host}</span><div class="risk"><span>Tokens can lose all their value. You trade at your own risk.</span><span>Open source. Built on Solana.</span></div></div></footer>`;
 
-type Meta = { title: string; text: string; h1?: string; p?: string; side?: string; frame?: "home" | "bare" };
+type Meta = { title: string; text: string; h1?: string; p?: string; side?: string; frame?: "home" | "bare"; needs?: "token" };
 const swap = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => {
-  const v = { ...ICON, ...LINK, address: ADDRESS, host: new URL(ADDRESS).host }[k];
+  const v = { ...ICON, ...LINK, address: ADDRESS, host: new URL(ADDRESS).host, token: site.token }[k];
   if (v === undefined) throw new Error(`unknown word {{${k}}}`);
   return v;
 });
@@ -67,6 +67,7 @@ for (const file of readdirSync(`${web}pages`)) {
   const name = file.replace(".html", ""), all = read(`pages/${file}`), head = /^<!--(\{.*?\})-->\n/s.exec(all);
   if (!head) throw new Error(`${file} has no description at its top`);
   const m = JSON.parse(head[1]!) as Meta, body = swap(all.slice(head[0].length)), js = script[name] ?? script.plain!, home = m.frame === "home";
+  if (m.needs && !site[m.needs]) continue; // a page about something that does not exist yet
   const title = name === "index" ? m.title : `${m.title} | Onefold`;
   writeFileSync(out + file, `<!DOCTYPE html>
 <html lang="en" data-theme="light">

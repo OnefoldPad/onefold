@@ -16,6 +16,7 @@ import { Groups } from "./groups.ts";
 import { Home } from "./home.ts";
 import { Market, type Range } from "./market.ts";
 import { Down, Refusal } from "./net.ts";
+import { coin } from "./coin.ts";
 import * as node from "./node.ts";
 import { BadPicture, MOST_BYTES } from "./picture.ts";
 import { SETTINGS, ready } from "./settings.ts";
@@ -141,6 +142,8 @@ export class Engine {
     };
     try {
       const url = new URL(q.url ?? "/", "http://x"), path = decodeURIComponent(url.pathname);
+      // one address for everybody: a wallet and the kept partner links belong to exactly one
+      if (q.headers.host === `www.${new URL(SETTINGS.site).host}`) return void a.writeHead(301, { location: SETTINGS.site + url.pathname.replace(/^\/+/, "/") + url.search }).end();
       if (path.startsWith("/api/")) {
         const v = await this.api(q, a, path.slice(5), url.searchParams);
         if (v !== STREAM) send(200, v);
@@ -169,7 +172,7 @@ export class Engine {
     return {
       open: ready(), now: now(), site: { github: site.github, x: site.x, buy: site.buy }, network: { program: NETWORK.program, curve: NETWORK.curve, treasury: NETWORK.treasury, table: NETWORK.table },
       rules: { ...rules, fees: { poolFeeBps: fees.poolFeeBps, linkFeeBps: fees.linkFeeBps } }, counts: this.market.counts(), sources: [...SOURCES, ...node.NODES].map((s) => s.health),
-      solUsd: this.shelf.row("So11111111111111111111111111111111111111112")?.price_usd ?? 0, push: this.alerts.key,
+      solUsd: this.shelf.row("So11111111111111111111111111111111111111112")?.price_usd ?? 0, push: this.alerts.key, coin: coin(),
     };
   }
 

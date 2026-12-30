@@ -17,6 +17,7 @@ COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/config ./config
 COPY --from=build --chown=node:node /app/lib ./lib
 COPY --from=build --chown=node:node /app/engine ./engine
+COPY --from=build --chown=node:node /app/keeper ./keeper
 COPY --from=build --chown=node:node /app/web/dist ./web/dist
 RUN mkdir -p /data && chown node:node /data
 USER node

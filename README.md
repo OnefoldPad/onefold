@@ -13,7 +13,7 @@
 </tr></table>
 
 > [!NOTE]
-> The program is built and tested, and it is not on mainnet yet. Run Onefold today and you see live tokens and can check ideas. Launching opens when the program is on the network.
+> Onefold lives at **[onefoldpad.fun](https://onefoldpad.fun)**. The program is built and tested, and it is not on mainnet yet. Run Onefold today and you see live tokens and can check ideas. Launching opens when the program is on the network.
 
 ## Fold 1 · One idea, one token
 
@@ -113,6 +113,7 @@ Once the curve is full, trading moves to a full Meteora pool by itself. What the
 |:--|:--|:--|
 | [`programs/onefold`](programs/onefold/src) | the Solana program: ideas, leads, votes, partners, groups | Rust, Anchor |
 | [`engine`](engine) | index of live tokens, the check, market data, alerts, web server | TypeScript on Node, SQLite |
+| [`keeper`](keeper) | brings in the launchpad's own earnings, buys and burns $ONEFOLD | TypeScript on Node |
 | [`lib`](lib) | the language of the program: addresses, instructions, prices, signatures | TypeScript |
 | [`web`](web) | the website, installable on a phone | HTML, CSS, TypeScript, no framework |
 | [`config`](config) | every number of the rules, and where the program lives | JSON |
@@ -192,9 +193,23 @@ Everything the engine knows is one SQLite file in `/data`.
 
 </details>
 
+<details><summary><b>The keeper</b></summary>
+
+&nbsp;
+
+What the launchpad itself earns goes to one address. The [keeper](keeper) looks after it: it brings the earnings in, buys $ONEFOLD with a part of them, burns what it bought and sends the rest to a wallet of the owner. It also burns what a curve did not sell.
+
+```sh
+docker run -e RPC_URL=... -e EARNINGS_KEY=... -e HOME_WALLET=... -e BURN_BPS=... onefold node keeper/main.ts
+```
+
+It is a program of its own because it holds a key, and the website holds none that can move money. The key reaches Onefold's own earnings and nothing else. The keeper remembers nothing: each round starts from what the chain says, so a crash cannot lose or double anything. It tries every transaction out first and signs a swap only when it would do exactly what was promised.
+
+</details>
+
 ## Fold 7 · Try to tear it
 
-100 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
+108 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
 
 | Somebody tries to | What happens | Test |
 |:--|:--|:--|
@@ -209,6 +224,7 @@ Everything the engine knows is one SQLite file in `/data`.
 | run off with the copies of a group | they cannot leave without the finish in the same transaction | [`group.no-finish`](tests/group.test.ts) |
 | put a script into a token's name | it is shown as letters on every page | [`browser.hostile-names`](tests/browser.test.ts) |
 | lead the engine into its own network with a picture link | the address is refused | [`net`](tests/safety.test.ts) |
+| answer the keeper with a swap that takes more than it should | nothing is signed | [`keeper`](tests/keeper.test.ts) |
 | use up the engine alone | the others take turns | [`engine.flood`](tests/safety.test.ts) |
 | cut off every source and the node | the pages stay up and say what is missing | [`cut`](tests/safety.test.ts) |
 
