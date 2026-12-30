@@ -99,6 +99,6 @@ export const onPhone = () => /android|iphone|ipad|ipod/i.test(navigator.userAgen
 export const inWalletApp = () => {
   const here = encodeURIComponent(location.href), from = encodeURIComponent(location.origin);
   return [
-    { name: "Phantom", link: `https://phantom.app/ul/browse/${here}?ref=${from}` }, { name: "Solflare", link: `https://solflare.com/ul/v1/browse/${here}?ref=${from}` },
+    { name: "Phantom", link: `https://phantom.com/ul/browse/${here}?ref=${from}` }, { name: "Solflare", link: `https://solflare.com/ul/v1/browse/${here}?ref=${from}` },
   ];
 };

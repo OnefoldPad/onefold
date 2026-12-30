@@ -5,6 +5,7 @@ import type { Address } from "@solana/kit";
 import { DAY, RULES } from "../lib/rules.ts";
 import { Stage, drawing } from "./stage.ts";
 import { SOL } from "./world.ts";
+import { pushy } from "./pushy.ts";
 
 const s = await Stage.open();
 after(() => s.close());
@@ -37,6 +38,30 @@ test("partner.whole-way: join, share a link, somebody else trades, claim; the pa
   assert.deepEqual([later.poolDue, later.taken], ["0", mine.poolDue]);
   const { partners } = await get<{ partners: { wallet: string; earned: string }[] }>("ranking");
   assert.deepEqual(partners.map((x) => [x.wallet, x.earned]), [[partner.address, mine.poolDue]]);
+});
+
+test("wallet.pushy: wallets that put instructions of their own into a transaction can launch, rename and trade", async () => {
+  const { review, send, NoGo } = await import("../web/src/chain.ts"), long = "A long name with many letters 32";
+  const press = async (plan: Parameters<typeof send>[0], count: number, place: "front" | "behind") => {
+    const asked: number[] = [], sig = await send(plan, await review(plan), pushy(lead, count, place, asked)); await s.engine.home.follow(); return { sig, asked: asked.length };
+  };
+  const launch = async (name: string, ticker: string, buy: bigint) => actions.launch(lead.address, (await s.check({ name, ticker, about: "Something of its own", picture: await pic() })).id, buy);
+  // behind the cost settings, where wallets put them today: one signature is enough
+  for (const [n, name, ticker, buy] of [[0, "Copper Teapot", "TEAPOT", SOL], [1, "Marble Otter", "OTTER", SOL], [4, "Basalt Violin", "VIOLIN", 0n]] as const) {
+    const plan = await launch(name, ticker, buy); assert.equal((await press(plan, n, "behind")).asked, 1);
+    await s.engine.home.pool(plan.mint); assert.equal((await s.page(plan.mint)).name, name);
+  }
+  // at the very front: the result is moved, the site notices before anything is sent and asks once more
+  for (const [n, name, ticker] of [[1, "Thistle Drum", "DRUM"], [2, long, "LONGTICKER"], [4, "Pewter Heron", "HERON"]] as const) {
+    const plan = await launch(name, ticker, 0n); assert.equal((await press(plan, n, "front")).asked, 2);
+    await s.engine.home.pool(plan.mint); assert.equal((await s.page(plan.mint)).name, name);
+    assert.equal((await press(await actions.trade(lead.address, await s.page(plan.mint), true, SOL, 100, null), n, "front")).asked, 1, "a trade has no check result, so nothing can move");
+    if (n !== 2) continue;
+    const next = await s.check({ name: "Thistle Trumpet", ticker: "TRUMPET", picture: await pic(), own: plan.mint });
+    assert.equal((await press(await actions.rename(lead.address, await s.page(plan.mint), next.id), n, "front")).asked, 2);
+  }
+  // a first buy fills the transaction: nothing is sent, and the person is told what to do
+  await assert.rejects(press(await launch("Granite Kite", "GKITE", SOL), 1, "front"), (e: Error) => e instanceof NoGo && /without a first buy/.test(e.message));
 });
 
 test("chart.steps: trades of one minute are one candle", async () => {

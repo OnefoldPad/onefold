@@ -165,7 +165,13 @@ export async function act(prepare: (who: NonNullable<ReturnType<typeof me>>) => 
         closing = over;
         box.dataset.busy = "1";
         try {
-          result = await send(plan, r, { address: who, sign: async (b) => { const s = await sign(b); signed = true; return s; } });
+          result = await send(plan, r, { address: who, sign: async (b) => {
+            if (signed) show(html`<div class="win-h"><h2>${plan.title}</h2></div><p>${walletName()} added its own protection to this, so it has to be put in order. Nothing was sent yet. Please sign once more.</p><i class="sk" style="width:80%"></i>`);
+            signed = false;
+            const s = await sign(b);
+            signed = true;
+            return s;
+          } });
         } catch (e) {
           if (!signed) return failed(new NoGo("The wallet did not sign."), start);
           return failed(e, start);

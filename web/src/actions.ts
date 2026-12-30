@@ -162,7 +162,7 @@ export async function launch(who: Address, checkId: string, lamports: bigint): P
   const instructions = [proof(t), await one.launch({ lead: who, mint, curve: network.curve, words: t.words, checked: opened(t), sigAt: 0 })];
   if (q) instructions.push(...(await wrap(who, lamports)), await openAccount(who, who, mint), await one.trade({ trader: who, mint, place, buy: true, amount: lamports, least: least(q.gets, 10), part: true }), await unwrap(who));
   return {
-    mint, title: `Launch ${t.words.name}`, button: q ? "Launch with first buy" : "Launch", who, instructions, tables: tables(), signers: [key], units: 520_000,
+    mint, title: `Launch ${t.words.name}`, button: q ? "Launch with first buy" : "Launch", who, instructions, tables: tables(), signers: [key], proven: 1, units: 520_000,
     coins: [{ mint, program: TOKEN_PROGRAM, decimals: RULES.launch.decimals, ticker: t.words.ticker }], ...(q ? { fee: q.fee } : {}), spends: q?.pays ?? 0n,
     notes: ["You become the lead of this token.", "Name, ticker and picture were checked just now. This check is good for ten minutes."], done: `${t.words.name} is live.`,
   };
@@ -172,7 +172,7 @@ export async function rename(who: Address, t: TokenPage, checkId: string): Promi
   need();
   const s = await post<Ticket>("ticket", { id: checkId, wallet: who, mint: t.mint });
   return {
-    title: `Change ${t.name}`, button: "Sign the change", who, tables: tables(), coins: [], spends: 0n, units: 220_000,
+    title: `Change ${t.name}`, button: "Sign the change", who, tables: tables(), coins: [], spends: 0n, units: 220_000, proven: 1,
     instructions: [proof(s), await one.rename({ lead: who, mint: t.mint as Address, past: s.number, words: s.words, checked: opened(s), sigAt: 0 })],
     notes: [`New: ${s.words.name}, $${s.words.ticker}.`, `The old name and picture stay on the token page with their dates.`], done: "The change is live.",
   };
@@ -317,7 +317,7 @@ export async function openGroup(who: Address, copy: TokenPage, first: TokenPage,
   const instructions = [proof(s), await one.openGroup({ starter: who, number, copy: a, first: b, floor: BigInt(s.floor), cap, seconds: BigInt(Math.round(days * DAY)), expires: BigInt(s.expires), sigAt: 0 })];
   if (mine > 0n) instructions.push(await one.joinGroup(who, group, a, mine));
   return {
-    group, title: `Start a group for ${copy.name}`, button: mine > 0n ? "Sign, start and join" : "Sign and start", who, instructions, tables: tables(), coins: [coinOf(copy)], spends: 0n, units: 320_000,
+    group, title: `Start a group for ${copy.name}`, button: mine > 0n ? "Sign, start and join" : "Sign and start", who, instructions, tables: tables(), coins: [coinOf(copy)], spends: 0n, units: 320_000, proven: 1,
     least: { amount: (BigInt(s.floor) * (mine || cap)) / cap, decimals: first.decimals, ticker: first.ticker },
     notes: ["The lowest price is fixed now. If the market is worse when the group runs, it does not run.", "Your copies rest in the program until then. You can take them back at any time before the run."], done: "The group is open.",
   };
@@ -346,7 +346,7 @@ export async function runGroup(who: Address, g: { address: string }, copy: Token
   const a = { mint: copy.mint as Address, program: copy.program as Address }, b = { mint: first.mint as Address, program: first.program as Address }, group = g.address as Address;
   const into = await wallet(group, b.mint, b.program), w = await way(who, copy, first, BigInt(s.joined), RULES.group.runToleranceBps, into);
   return {
-    title: `Swap the group into ${first.name}`, button: "Sign and run", who, tables: tables(), given: w.given, coins: [coinOf(copy), coinOf(first)], spends: 0n, units: 1_200_000,
+    title: `Swap the group into ${first.name}`, button: "Sign and run", who, tables: tables(), given: w.given, coins: [coinOf(copy), coinOf(first)], spends: 0n, units: 1_200_000, proven: 2,
     instructions: [
       proof(s), await openAccount(who, who, a.mint, a.program), await one.startRun(who, group, a, b, BigInt(s.least), BigInt(s.expires), 0),
       ...w.instructions, await one.finishRun(group, b),

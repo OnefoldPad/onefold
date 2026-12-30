@@ -1,9 +1,9 @@
 // Reading accounts, building a transaction, trying it out before anybody signs, and sending it.
 import {
-  getBase58Decoder, getTransactionDecoder, getTransactionEncoder, partiallySignTransaction, type Address, type Blockhash, type Instruction, type Transaction,
+  getBase58Decoder, getCompiledTransactionMessageDecoder, getTransactionDecoder, getTransactionEncoder, partiallySignTransaction, type Address, type Blockhash, type Instruction, type Transaction,
 } from "@solana/kit";
 import { Reader } from "../../lib/bytes.ts";
-import { TOKEN_PROGRAM, WSOL, wallet as walletOf } from "../../lib/addresses.ts";
+import { SYSTEM, TOKEN_PROGRAM, WSOL, wallet as walletOf } from "../../lib/addresses.ts";
 import { compile, computeLimit, computePrice, sizeOf, SIZE_LIMIT, type Tables } from "../../lib/tx.ts";
 import { NodeError, post, rpc } from "./api.ts";
 
@@ -70,6 +70,8 @@ export type Plan = {
   /** The trade fails when less than this comes. */
   least?: { amount: bigint; decimals: number; ticker: string };
   notes?: string[];
+  /** The first instruction is a check result, and the last byte of this one says where it stands. */
+  proven?: number;
   units: number;
   price?: bigint;
   done: string;
@@ -83,12 +85,31 @@ export class NoGo extends Error {}
 const RENT_PER_BYTE = 6_960n;
 const PRICE = 60_000n;
 
-export async function review(p: Plan): Promise<Review> {
+const ED25519 = "Ed25519SigVerify111111111111111111111111111";
+const nothing = (who: Address): Instruction => ({ programAddress: SYSTEM, accounts: [{ address: who, role: 3 }, { address: who, role: 1 }], data: Uint8Array.of(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) });
+/**
+ * The program looks for the check result at a fixed place. Phantom and others put instructions of their own into a transaction before
+ * they sign it, to protect their users. Behind the check result and the cost settings they do no harm. If a wallet does put them in
+ * front, `at` is how far it moved the result: then it stands at the start and at that place, and one of the two is always right.
+ */
+function order(p: Plan, at: number, costs: Instruction[]): Instruction[] {
+  if (p.proven === undefined) return [...costs, ...p.instructions];
+  const [proof, ...rest] = p.instructions;
+  const front = at ? [proof!, ...Array.from({ length: at - 1 }, () => nothing(p.who)), proof!] : [proof!];
+  return [...front, ...costs, ...rest.map((i, n) => (n + 1 === p.proven ? { ...i, data: Uint8Array.from([...i.data!.slice(0, -1), at]) } : i))];
+}
+/** Where the check results stand in what the wallet gave back. */
+function found(t: Transaction): number[] {
+  const m = getCompiledTransactionMessageDecoder().decode(t.messageBytes) as unknown as { staticAccounts: Address[]; instructions: { programAddressIndex: number }[] };
+  return m.instructions.flatMap((i, n) => (m.staticAccounts[i.programAddressIndex] === ED25519 ? [n] : []));
+}
+
+export async function review(p: Plan, at = 0): Promise<Review> {
   const price = p.price ?? PRICE;
   const [tables, { value: life }] = await Promise.all([
     loadTables(p.tables ?? []), rpc<{ value: { blockhash: Blockhash; lastValidBlockHeight: number } }>("getLatestBlockhash", [{ commitment: "confirmed" }]),
   ]);
-  const transaction = compile(p.who, [...p.instructions, computeLimit(p.units), computePrice(price)], { blockhash: life.blockhash, lastValidBlockHeight: BigInt(life.lastValidBlockHeight) }, { ...tables, ...p.given });
+  const transaction = compile(p.who, order(p, at, [computeLimit(p.units), computePrice(price)]), { blockhash: life.blockhash, lastValidBlockHeight: BigInt(life.lastValidBlockHeight) }, { ...tables, ...p.given });
   const size = sizeOf(transaction);
   if (size > SIZE_LIMIT) throw new NoGo("This does not fit into one Solana transaction. Please try a smaller step.");
   const mine = await Promise.all(p.coins.map((c) => walletOf(p.who, c.mint, c.program ?? TOKEN_PROGRAM)));
@@ -108,7 +129,7 @@ export async function review(p: Plan): Promise<Review> {
     if (a && !before[i] && a.lamports > 0n && watch[i] !== p.who) deposit += (BigInt(a.data.length) + 128n) * RENT_PER_BYTE;
     if (!a && before[i] && before[i]!.lamports > 0n && watch[i] !== p.who) deposit -= (BigInt(before[i]!.data.length) + 128n) * RENT_PER_BYTE;
   });
-  const signatures = 1 + (p.signers?.length ?? 0) + p.instructions.filter((i) => i.programAddress === "Ed25519SigVerify111111111111111111111111111").length;
+  const signatures = 1 + (p.signers?.length ?? 0) + (p.proven === undefined ? 0 : at ? 2 : 1);
   const network = BigInt(signatures) * 5_000n + (price * BigInt(p.units) + 999_999n) / 1_000_000n;
   const leaves: Review["leaves"] = [], comes: Review["comes"] = [];
   const change = (after[0]?.lamports ?? 0n) - (before[0]?.lamports ?? 0n) + network;
@@ -128,8 +149,15 @@ export async function review(p: Plan): Promise<Review> {
 
 export type Signer = { address: Address; sign(transaction: Uint8Array): Promise<Uint8Array> };
 export async function send(p: Plan, r: Review, wallet: Signer): Promise<string> {
-  const bytes = await wallet.sign(getTransactionEncoder().encode(r.transaction) as Uint8Array);
-  let signed = getTransactionDecoder().decode(bytes) as unknown as Transaction;
+  const ask = async (t: Transaction) => getTransactionDecoder().decode(await wallet.sign(getTransactionEncoder().encode(t) as Uint8Array)) as unknown as Transaction;
+  let signed = await ask(r.transaction);
+  if (p.proven !== undefined && !found(signed).includes(0)) {
+    const at = found(signed)[0], no = "Your wallet added so much of its own to this transaction that there is no room left. Nothing was sent. ";
+    if (at === undefined) throw new NoGo("Your wallet changed this transaction. Nothing was sent. Please try again, or use another wallet.");
+    r = await review(p, at).catch((e: unknown) => { throw e instanceof NoGo ? new NoGo(no + (p.spends ? "Please launch without a first buy, and buy right after." : "Please try another wallet.")) : e; });
+    signed = await ask(r.transaction);
+    if (!found(signed).includes(at)) throw new NoGo(no + "Please try another wallet.");
+  }
   if (p.signers?.length) signed = (await partiallySignTransaction(p.signers, signed)) as unknown as Transaction;
   const first = Object.values(signed.signatures)[0];
   if (!first) throw new NoGo("The wallet did not sign.");
