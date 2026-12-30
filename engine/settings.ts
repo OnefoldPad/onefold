@@ -28,6 +28,8 @@ export const SETTINGS = {
   proxies: Number(env.PROXIES ?? 0),
   /** Asks search engines to stay away, for a website that is not open yet. */
   hidden: env.HIDDEN === "1",
+  /** Wallets that can launch before launching is open to everybody. Empty: it is open. */
+  first: (env.FIRST_WALLETS ?? "").split(",").map((w) => w.trim()).filter(Boolean),
   jupiterKey: env.JUPITER_API_KEY ?? "",
   /** Off in tests that must not talk to the outside. */
   sources: env.SOURCES !== "off",

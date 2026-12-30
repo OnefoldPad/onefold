@@ -170,7 +170,7 @@ export class Engine {
   state() {
     const { fees, ...rules } = RULES;
     return {
-      open: ready(), now: now(), site: { github: site.github, x: site.x, buy: site.buy }, network: { program: NETWORK.program, curve: NETWORK.curve, treasury: NETWORK.treasury, table: NETWORK.table },
+      open: ready() && !SETTINGS.first.length, now: now(), site: { github: site.github, x: site.x, buy: site.buy }, network: { program: NETWORK.program, curve: NETWORK.curve, treasury: NETWORK.treasury, table: NETWORK.table },
       rules: { ...rules, fees: { poolFeeBps: fees.poolFeeBps, linkFeeBps: fees.linkFeeBps } }, counts: this.market.counts(), sources: [...SOURCES, ...node.NODES].map((s) => s.health),
       solUsd: this.shelf.row("So11111111111111111111111111111111111111112")?.price_usd ?? 0, push: this.alerts.key, coin: coin(),
     };
@@ -209,6 +209,7 @@ export class Engine {
         case "ticket": {
           this.slow("write", who);
           const b = await this.json(q);
+          if (SETTINGS.first.length && !SETTINGS.first.includes(wallet(b.wallet))) throw new Wrong("Launching is not open yet.", 403);
           return this.checks.ticket(String(b.id), wallet(b.wallet), wallet(b.mint));
         }
         case "home-quote": {

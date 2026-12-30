@@ -157,6 +157,7 @@ The engine now shows live tokens and checks ideas. Launching stays closed until 
 |:--|:--|
 | `RPC_URL`, `RPC_PER_SECOND` | a Solana node and how many questions a second it allows. The public one is fine to look around, not for a busy day |
 | `BACKUP_RPC_URL` | asked for a single call when the first one does not answer |
+| `FIRST_WALLETS` | wallets that can launch before everybody can, with commas between them. Without it, launching is open |
 | `CHECK_SIGNING_SECRET` | signs check results and can never move money. `node scripts/new-signer.ts` makes one |
 | `SITE_URL` | where people find the website. `npm run web` reads it too |
 | `DATA_DIR`, `MODELS_DIR`, `PORT` | where data and models live, and the port |
@@ -209,7 +210,7 @@ It is a program of its own because it holds a key, and the website holds none th
 
 ## Fold 7 · Try to tear it
 
-111 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
+112 tests run in memory against the real Meteora programs. These are some of the ways we tried to break Onefold.
 
 | Somebody tries to | What happens | Test |
 |:--|:--|:--|

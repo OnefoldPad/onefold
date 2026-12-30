@@ -117,6 +117,18 @@ test("engine.doors: other sites, other questions, other paths and broken request
   assert.ok((await get<{ ok: boolean }>("health")).ok);
 });
 
+test("ticket.first-wallets: before launching is open, only the named wallets get one, and the website says it is closed", async () => {
+  const { SETTINGS } = await import("../engine/settings.ts"), stranger = await s.person(), mint = (await s.person()).address, c = await s.check({ name: "Velvet Anvil", ticker: "ANVIL", picture: await pic() });
+  SETTINGS.first = [lead.address];
+  try {
+    await assert.rejects(post("ticket", { id: c.id, wallet: stranger.address, mint }), says(403));
+    assert.equal((await get<{ open: boolean }>("state")).open, false);
+    await post("ticket", { id: c.id, wallet: lead.address, mint });
+  } finally {
+    SETTINGS.first = [];
+  }
+  assert.equal((await get<{ open: boolean }>("state")).open, true);
+});
 test("ticket: a signed result cannot be had without a clear check, a picture, or for somebody else's change", async () => {
   const mint = "11111111111111111111111111111112";
   await assert.rejects(post("ticket", { id: "nothing", wallet: lead.address, mint }), says(404));
