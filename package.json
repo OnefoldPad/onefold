@@ -1,0 +1,40 @@
+{
+  "name": "onefold",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=2 tests/*.test.ts",
+    "types": "tsc --noEmit",
+    "web": "node scripts/build-web.ts",
+    "engine": "node engine/main.ts",
+    "models": "node scripts/fetch-models.ts"
+  },
+  "dependencies": {
+    "@meteora-ag/cp-amm-sdk": "^2.0.1",
+    "@meteora-ag/dynamic-bonding-curve-sdk": "^3.0.1",
+    "@noble/hashes": "^2.5.1",
+    "@solana-program/address-lookup-table": "^0.16.0",
+    "@solana-program/compute-budget": "^0.20.0",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.19.0",
+    "@solana-program/token-2022": "^0.21.0",
+    "@solana/kit": "^8.7.0",
+    "onnxruntime-node": "1.23.2",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "litesvm": "^1.6.6",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "adm-zip": ">=0.6.1"
+  }
+}

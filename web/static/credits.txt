@@ -1,0 +1,6 @@
+Pictures and fonts of this website
+
+The sky: made by hand from public domain photos on Wikimedia Commons. The paper birds are drawn by the code in web/src/birds.ts.
+The small pictures in the figures: PxHere, CC0. Photos 1264621, 11858, 2548, 1162238, 1061645, 1324094 and 1307.
+Gabarito by Naipe Foundry, and Figtree by the Figtree Project Authors: SIL Open Font License 1.1. The licence texts are in OFL-Gabarito.txt and OFL-Figtree.txt.
+Everything else was drawn for Onefold.

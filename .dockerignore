@@ -1,0 +1,13 @@
+.git
+designs
+private
+models
+data
+target
+node_modules
+web/dist
+programs
+tests
+**/*.db*
+.env*
+*keypair*.json

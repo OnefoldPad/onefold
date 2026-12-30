@@ -1,0 +1,19 @@
+{
+  "_": "Small open models that run on an ordinary processor. scripts/fetch-models.ts downloads them once and refuses a file whose hash is different.",
+  "picture": {
+    "file": "picture.onnx", "from": "https://huggingface.co/Xenova/dinov2-small/resolve/c2bb04a51fab207c420665f1946016107bffc701/onnx/model_quantized.onnx",
+    "sha256": "3afdc8bc63b50558d6e5770f5b799bb82455c2311183a2de43803f343a29d917", "licence": "Apache-2.0", "is": "DINOv2 small"
+  },
+  "meaning": {
+    "file": "meaning.onnx", "from": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/onnx/model_quantized.onnx",
+    "sha256": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1", "licence": "Apache-2.0", "is": "all-MiniLM-L6-v2"
+  },
+  "words": {
+    "file": "words.txt", "from": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/vocab.txt",
+    "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3", "licence": "Apache-2.0", "is": "The word list of all-MiniLM-L6-v2"
+  },
+  "nude": {
+    "file": "nude.onnx", "from": "https://huggingface.co/KanariKanaru/nsfw-image-detection-384-onnx/resolve/8edc47eedf74b30fd379673bc202fe3b754b1538/model.onnx",
+    "sha256": "e9350e576608afe4b57a089ffeb0ebafa1389cdcea4882dd61df28c45f1c24d2", "licence": "Apache-2.0", "is": "Marqo nsfw-image-detection-384"
+  }
+}

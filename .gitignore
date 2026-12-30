@@ -1,0 +1,17 @@
+designs/
+private/
+.env*
+*keypair*.json
+test-wallets/
+models/
+*.onnx
+*.db
+*.db-*
+data/
+target/
+test-ledger/
+node_modules/
+dist/
+.DS_Store
+*.log
+config/shares.json

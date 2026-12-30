@@ -1,0 +1,22 @@
+{
+  "_": "Every number of the rules lives here. How a fee is shared is set when the program is built, see shares.example.json. The program, the engine and the website all read this file. Amounts are integers in the smallest unit.",
+  "live": { "minHolders": 50, "minLiquidityUsd": 1000, "tradedWithinDays": 7, "graceDays": 7 },
+  "quiet": { "days": 14 },
+  "vote": { "days": 3, "turnoutBps": 1000, "waitDays": 2, "settleWithinDays": 1 },
+  "fees": {
+    "poolFeeBps": 100,
+    "linkFeeBps": 50
+  },
+  "launch": {
+    "decimals": 6,
+    "supply": 1000000000,
+    "startMarketCapSol": 30,
+    "fullPoolMarketCapSol": 400,
+    "nameMaxBytes": 32,
+    "tickerMaxBytes": 10,
+    "uriMaxBytes": 120
+  },
+  "check": { "validSeconds": 600 },
+  "group": { "maxDays": 7, "toleranceBps": 300, "runToleranceBps": 100, "freshPriceSeconds": 90 },
+  "plan": { "maxBytes": 280 }
+}

@@ -1,0 +1,76 @@
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  program:
+    name: program
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SOLANA: v3.1.10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/solana
+            ~/.cache/solana
+            ~/.cargo/registry
+            target
+          key: program-${{ env.SOLANA }}-${{ hashFiles('Cargo.lock', 'programs/**') }}
+          restore-keys: program-${{ env.SOLANA }}-
+      - name: Solana tools
+        run: "[ -x ~/.local/share/solana/install/active_release/bin/cargo-build-sbf ] || sh -c \"$(curl -sSfL https://release.anza.xyz/$SOLANA/install)\""
+      - name: Build the program
+        run: scripts/build.sh
+      - name: Copies of the real programs it builds on
+        run: scripts/fetch-programs.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: programs
+          path: |
+            target/programs/onefold.so
+            ~/.onefold-dev/programs
+          retention-days: 1
+
+  tests:
+    name: ${{ matrix.part }}
+    needs: program
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: rules of the program, files: admin group launch lead partner }
+          - { part: engine and safety, files: engine safety flows words }
+          - { part: pictures and meaning, files: pairs }
+          - { part: browser and a busy hour, files: browser busy }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "24", cache: npm }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: programs, path: got }
+      - name: Put the programs in place
+        run: |
+          mkdir -p target/programs ~/.onefold-dev/programs
+          find got -name onefold.so -exec cp {} target/programs/ \;
+          find got -path '*onefold-dev/programs/*' -type f -exec cp {} ~/.onefold-dev/programs/ \;
+      - run: npm ci --no-audit --no-fund
+      - run: npm run models
+      - run: npm run types
+      - run: npm run web
+      - if: contains(matrix.files, 'browser')
+        run: npx playwright-core install --with-deps chromium-headless-shell
+      - run: node --test --test-concurrency=1 $(printf 'tests/%s.test.ts ' ${{ matrix.files }})

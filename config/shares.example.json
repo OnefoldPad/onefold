@@ -1,0 +1,6 @@
+{
+  "_": "Example values. Copy this file to shares.json and set your own before you build the program and open a network.",
+  "leadShareOfPoolSidePct": 40,
+  "partnerShareOfProjectSideBps": 4000,
+  "partnerShareOfLinkFeeBps": 4000
+}
